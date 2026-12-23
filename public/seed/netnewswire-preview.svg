@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" fill="#F4F4F2"/>
+  <rect x="572" y="48" width="44" height="44" rx="11" fill="#EA580C"/>
+  <text x="594" y="79" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="20" font-weight="700">ツ</text>
+  <text x="630" y="79" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="24" font-weight="600">NetNewsWire</text>
+  <text x="640" y="176" text-anchor="middle" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.2">Fast, private RSS reader for Apple.</text>
+  <text x="640" y="220" text-anchor="middle" fill="#71717A" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="20">Mac · iPhone · iPad · Demo preview — illustrative layout</text>
+  <rect x="550" y="256" width="180" height="46" rx="23" fill="#111111"/>
+  <text x="640" y="285" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="16" font-weight="600">Explore NetNewsWire</text>
+  <rect x="140" y="346" width="1000" height="460" rx="20" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2"/>
+  <rect x="140" y="346" width="1000" height="44" rx="20" fill="#FAFAFA"/>
+  <circle cx="174" cy="368" r="6" fill="#E4E4E7"/>
+  <circle cx="196" cy="368" r="6" fill="#E4E4E7"/>
+  <circle cx="218" cy="368" r="6" fill="#E4E4E7"/>
+  <rect x="172" y="418" width="220" height="350" rx="12" fill="#FAFAFA" stroke="#EBEBEB"/>
+  <rect x="416" y="418" width="692" height="160" rx="12" fill="#FAFAFA" stroke="#EBEBEB"/>
+  <rect x="416" y="598" width="692" height="170" rx="12" fill="#FAFAFA" stroke="#EBEBEB"/>
+</svg>

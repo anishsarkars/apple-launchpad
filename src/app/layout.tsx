@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
+import { SidebarServer, SidebarSkeleton } from "@/components/layout/sidebar-server";
+import {
+  RightSidebarServer,
+  RightSidebarSkeleton,
+} from "@/components/layout/right-sidebar-server";
+import { Footer } from "@/components/layout/footer";
+import { ToastProvider } from "@/components/ui/toast-provider";
+import { getSiteUrl } from "@/lib/utils";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -13,18 +23,50 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Apple App Launchpad",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: "Launchpad — Try the best Apple apps on the Internet",
+    template: "%s · Launchpad",
+  },
   description:
-    "Discover exceptional apps for macOS and iOS. Launch your indie app to Apple users.",
+    "Genuinely useful, thoughtfully crafted apps for macOS, iPhone, and iPad, shared by indie developers and makers.",
+  openGraph: {
+    type: "website",
+    title: "Launchpad — Try the best Apple apps on the Internet",
+    description:
+      "Genuinely useful, thoughtfully crafted apps for macOS, iPhone, and iPad, shared by indie developers and makers.",
+    siteName: "Launchpad",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${inter.variable} ${geistMono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body
+        suppressHydrationWarning
+        className="min-h-full bg-[#F7F7F7] text-[#111111]"
+      >
+        <ToastProvider>
+          <div className="min-h-screen flex flex-col md:flex-row md:p-2.5 md:gap-2.5">
+            <Suspense fallback={<SidebarSkeleton />}>
+              <SidebarServer />
+            </Suspense>
+            <main className="flex-1 min-w-0 flex flex-col bg-white md:rounded-2xl md:border md:border-[#EBEBEB]">
+              <div className="flex-1 flex min-w-0">
+                <div className="flex-1 min-w-0">{children}</div>
+                <Suspense fallback={<RightSidebarSkeleton />}>
+                  <RightSidebarServer />
+                </Suspense>
+              </div>
+              <Footer />
+            </main>
+          </div>
+        </ToastProvider>
+      </body>
     </html>
   );
 }
