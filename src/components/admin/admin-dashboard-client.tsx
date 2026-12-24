@@ -49,6 +49,8 @@ export function AdminDashboardClient({
     totalVotes: number;
     totalComments: number;
     openReports: number;
+    listingsSold: number;
+    listingRevenue: number;
     recentApps: AppSummary[];
   };
   initialApps: AppSummary[];
@@ -379,10 +381,10 @@ export function AdminDashboardClient({
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
               tab === t.id
-                ? "bg-ink-soft text-on-ink"
-                : "bg-shell text-ink-cool hover:text-ink-soft"
+                ? "bg-accent text-on-accent"
+                : "bg-faint text-ink-cool hover:text-ink-soft"
             }`}
           >
             {t.label}
@@ -392,23 +394,25 @@ export function AdminDashboardClient({
 
       {tab === "overview" && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Published Apps", value: initialOverview.totalPublishedApps },
-              { label: "Registered Users", value: initialOverview.totalUsers },
-              { label: "Pending Review", value: initialOverview.pendingSubmissions },
-              { label: "Total Votes", value: initialOverview.totalVotes },
-              { label: "Total Comments", value: initialOverview.totalComments },
-              { label: "Open Reports", value: initialOverview.openReports },
+              { label: "Listings sold", value: initialOverview.listingsSold },
+              { label: "Listing sales", value: `$${initialOverview.listingRevenue}` },
+              { label: "Published apps", value: initialOverview.totalPublishedApps },
+              { label: "Users", value: initialOverview.totalUsers },
+              { label: "In review", value: initialOverview.pendingSubmissions },
+              { label: "Votes", value: initialOverview.totalVotes },
+              { label: "Comments", value: initialOverview.totalComments },
+              { label: "Open reports", value: initialOverview.openReports },
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-line-bold bg-surface p-4"
+                className="rounded-2xl bg-faint p-5"
               >
-                <p className="text-[11px] font-semibold text-ink-cool">
+                <p className="text-[13px] text-ink-muted">
                   {stat.label}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-ink-soft tabular-nums">
+                <p className="mt-1 text-2xl font-semibold text-ink-soft tabular-nums">
                   {stat.value}
                 </p>
               </div>
@@ -416,7 +420,7 @@ export function AdminDashboardClient({
           </div>
 
           <div className="rounded-2xl border border-line-bold bg-surface p-5 space-y-3">
-            <h2 className="text-sm font-bold text-ink-soft">
+            <h2 className="text-sm font-semibold text-ink-soft">
               Recent App Activity
             </h2>
             <div className="divide-y divide-line-soft">
@@ -440,7 +444,7 @@ export function AdminDashboardClient({
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full border border-line-bold bg-shell px-3 py-0.5 capitalize font-medium text-ink-soft">
+                  <span className="rounded-full border border-line-bold bg-faint px-3 py-0.5 capitalize font-medium text-ink-soft">
                     {app.status}
                   </span>
                 </div>
@@ -468,11 +472,11 @@ export function AdminDashboardClient({
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/apps/${app.slug}`}
-                        className="text-sm font-bold text-ink-soft hover:text-ink-soft"
+                        className="text-sm font-semibold text-ink-soft hover:text-ink-soft"
                       >
                         {app.name}
                       </Link>
-                      <span className="rounded-full border border-line-bold bg-shell px-2.5 py-0.5 text-[11px] font-semibold capitalize">
+                      <span className="rounded-full border border-line-bold bg-faint px-2.5 py-0.5 text-[11px] font-semibold capitalize">
                         {app.status}
                       </span>
                       {app.isFeatured && (
@@ -481,7 +485,7 @@ export function AdminDashboardClient({
                         </span>
                       )}
                       {app.isHiddenGem && (
-                        <span className="rounded-full bg-shell px-2.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">
+                        <span className="rounded-full bg-faint px-2.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">
                           Hidden Gem
                         </span>
                       )}
@@ -501,7 +505,7 @@ export function AdminDashboardClient({
                       suppressHydrationWarning
                       type="button"
                       onClick={() => handleReviewApp(app.id, "approve")}
-                      className="inline-flex items-center gap-1 rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-3.5 py-1.5 text-xs font-bold"
+                      className="inline-flex items-center gap-1 rounded-full bg-accent text-on-accent hover:bg-accent-hover px-3.5 py-1.5 text-[13px] font-medium"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Approve
@@ -512,7 +516,7 @@ export function AdminDashboardClient({
                       suppressHydrationWarning
                       type="button"
                       onClick={() => handleReviewApp(app.id, "reject")}
-                      className="inline-flex items-center gap-1 rounded-full border border-red-200 dark:border-red-900 bg-surface px-3.5 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400"
+                      className="inline-flex items-center gap-1 rounded-full border border-red-200 dark:border-red-900 bg-surface px-3.5 py-1.5 text-[13px] font-medium text-red-600 dark:text-red-400"
                     >
                       <X className="h-3.5 w-3.5" />
                       Reject
@@ -532,7 +536,7 @@ export function AdminDashboardClient({
                     suppressHydrationWarning
                     type="button"
                     onClick={() => handleFeatureToggle(app)}
-                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft"
+                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft"
                   >
                     <Sparkles className="h-3 w-3 text-ink-soft" />
                     {app.isFeatured ? "Unfeature" : "Feature"}
@@ -541,7 +545,7 @@ export function AdminDashboardClient({
                     suppressHydrationWarning
                     type="button"
                     onClick={() => handleHiddenGemToggle(app)}
-                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft"
+                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft"
                   >
                     <Gem className="h-3 w-3" />
                     {app.isHiddenGem ? "Remove Gem" : "Hidden Gem"}
@@ -551,14 +555,14 @@ export function AdminDashboardClient({
                       suppressHydrationWarning
                       type="button"
                       onClick={() => handleVerifyMetadata(app)}
-                      className="rounded-full border border-line-bold bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft"
+                      className="rounded-full border border-line-bold bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft"
                     >
                       Verify Info
                     </button>
                   )}
                   <Link
                     href={`/apps/${app.slug}/edit`}
-                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft"
+                    className="inline-flex items-center gap-1 rounded-full border border-line-bold bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft"
                   >
                     Edit
                     <ExternalLink className="h-3 w-3" />
@@ -587,7 +591,7 @@ export function AdminDashboardClient({
                     }))
                   }
                   placeholder="Optional reviewer note sent to submitter..."
-                  className="h-9 w-full rounded-xl border border-line-bold bg-shell px-3.5 text-xs"
+                  className="h-9 w-full rounded-xl border border-line-bold bg-faint px-3.5 text-xs"
                 />
               )}
             </div>
@@ -598,7 +602,7 @@ export function AdminDashboardClient({
       {tab === "users" && (
         <div className="overflow-x-auto rounded-2xl border border-line-bold bg-surface">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-line-soft bg-shell text-ink-cool">
+            <thead className="border-b border-line-soft bg-faint text-ink-cool">
               <tr>
                 <th className="px-4 py-3 font-semibold">User</th>
                 <th className="px-4 py-3 font-semibold">Email</th>
@@ -666,7 +670,7 @@ export function AdminDashboardClient({
       {tab === "moderation" && (
         <div className="space-y-3">
           {reports.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
+            <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
               No content reports have been filed.
             </div>
           ) : (
@@ -678,10 +682,10 @@ export function AdminDashboardClient({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs">
                     <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                    <span className="font-bold uppercase text-ink-soft">
+                    <span className="font-semibold uppercase text-ink-soft">
                       {rep.targetType} report
                     </span>
-                    <span className="rounded-full border border-line-bold bg-shell px-2.5 py-0.5 capitalize font-medium">
+                    <span className="rounded-full border border-line-bold bg-faint px-2.5 py-0.5 capitalize font-medium">
                       {rep.status}
                     </span>
                     <span className="text-ink-cool">
@@ -698,7 +702,7 @@ export function AdminDashboardClient({
                         onClick={() =>
                           handleResolveReport(rep.id, "resolved", true)
                         }
-                        className="rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white"
+                        className="rounded-full bg-red-600 px-3.5 py-1.5 text-[13px] font-medium text-white"
                       >
                         Remove reported content
                       </button>
@@ -708,7 +712,7 @@ export function AdminDashboardClient({
                         onClick={() =>
                           handleResolveReport(rep.id, "resolved", false)
                         }
-                        className="rounded-full border border-line-bold bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-soft"
+                        className="rounded-full border border-line-bold bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-soft"
                       >
                         Mark resolved
                       </button>
@@ -726,7 +730,7 @@ export function AdminDashboardClient({
                   )}
                 </div>
 
-                <p className="text-xs font-semibold text-ink-soft">
+                <p className="text-[13px] font-medium text-ink-soft">
                   Reason: {rep.reason}
                 </p>
                 {rep.details && (
@@ -744,7 +748,7 @@ export function AdminDashboardClient({
                   </p>
                 )}
                 {rep.targetCommentBody && (
-                  <p className="rounded-xl border border-line-soft bg-shell p-3 text-xs text-ink-soft">
+                  <p className="rounded-xl border border-line-soft bg-faint p-3 text-xs text-ink-soft">
                     &ldquo;{rep.targetCommentBody}&rdquo;
                   </p>
                 )}
@@ -757,7 +761,7 @@ export function AdminDashboardClient({
       {tab === "taxonomy" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
-            <h2 className="text-sm font-bold text-ink-soft">Categories</h2>
+            <h2 className="text-sm font-semibold text-ink-soft">Categories</h2>
             <form onSubmit={handleCreateCategory} className="space-y-2">
               <div className="flex gap-2">
                 <input
@@ -766,12 +770,12 @@ export function AdminDashboardClient({
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="New category name"
-                  className="h-9.5 flex-1 rounded-full border border-line-bold bg-shell px-3.5 text-xs"
+                  className="h-9.5 flex-1 rounded-full border border-line-bold bg-faint px-3.5 text-xs"
                 />
                 <button
                   suppressHydrationWarning
                   type="submit"
-                  className="h-9.5 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink"
+                  className="h-9.5 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent"
                 >
                   Add
                 </button>
@@ -782,7 +786,7 @@ export function AdminDashboardClient({
                 value={newCatDesc}
                 onChange={(e) => setNewCatDesc(e.target.value)}
                 placeholder="Short description"
-                className="h-9 w-full rounded-full border border-line-bold bg-shell px-3.5 text-xs"
+                className="h-9 w-full rounded-full border border-line-bold bg-faint px-3.5 text-xs"
               />
             </form>
 
@@ -812,7 +816,7 @@ export function AdminDashboardClient({
           </div>
 
           <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
-            <h2 className="text-sm font-bold text-ink-soft">Tags</h2>
+            <h2 className="text-sm font-semibold text-ink-soft">Tags</h2>
             <form onSubmit={handleCreateTag} className="flex gap-2">
               <input
                 suppressHydrationWarning
@@ -820,12 +824,12 @@ export function AdminDashboardClient({
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 placeholder="New tag name"
-                className="h-9.5 flex-1 rounded-full border border-line-bold bg-shell px-3.5 text-xs"
+                className="h-9.5 flex-1 rounded-full border border-line-bold bg-faint px-3.5 text-xs"
               />
               <button
                 suppressHydrationWarning
                 type="submit"
-                className="h-9.5 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink"
+                className="h-9.5 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent"
               >
                 Add
               </button>
@@ -835,7 +839,7 @@ export function AdminDashboardClient({
               {tags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-shell px-3 py-1 text-xs font-medium"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-faint px-3 py-1 text-xs font-medium"
                 >
                   <span>{tag.name}</span>
                   <button
@@ -857,7 +861,7 @@ export function AdminDashboardClient({
       {tab === "homepage" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
-            <h2 className="text-sm font-bold text-ink-soft">
+            <h2 className="text-sm font-semibold text-ink-soft">
               Homepage Sections
             </h2>
             <div className="space-y-2.5 text-xs">
@@ -865,8 +869,8 @@ export function AdminDashboardClient({
                 [
                   ["showFeatured", "Featured Apps"],
                   ["showTrending", "Trending This Week"],
-                  ["showPopularMac", "Popular on macOS"],
-                  ["showPopularMobile", "Popular on iPhone & iPad"],
+                  ["showPopularMac", "Mac apps"],
+                  ["showPopularMobile", "iOS apps"],
                   ["showRecentlyAdded", "Recently Added"],
                   ["showHiddenGems", "Hidden Gems"],
                   ["showCollections", "Curated Collections"],
@@ -887,7 +891,7 @@ export function AdminDashboardClient({
                         [key]: e.target.checked,
                       })
                     }
-                    className="h-4 w-4 accent-ink-soft"
+                    className="h-4 w-4 accent-accent"
                   />
                 </label>
               ))}
@@ -896,7 +900,7 @@ export function AdminDashboardClient({
 
           <div className="space-y-6">
             <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-3">
-              <h2 className="text-sm font-bold text-ink-soft">
+              <h2 className="text-sm font-semibold text-ink-soft">
                 Curated Collections
               </h2>
               <div className="divide-y divide-line-soft">
@@ -913,7 +917,7 @@ export function AdminDashboardClient({
                       suppressHydrationWarning
                       type="button"
                       onClick={() => handleToggleCuratedCollection(col)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      className={`rounded-full px-3 py-1 text-[13px] font-medium ${
                         col.isCurated
                           ? "bg-subtle text-ink-soft"
                           : "border border-line-bold text-ink-cool"
@@ -927,7 +931,7 @@ export function AdminDashboardClient({
             </div>
 
             <div className="rounded-2xl border border-red-200 dark:border-red-900 bg-surface p-6 space-y-2">
-              <h2 className="text-sm font-bold text-ink-soft">
+              <h2 className="text-sm font-semibold text-ink-soft">
                 Production Cleanup
               </h2>
               <p className="text-xs text-ink-cool">
@@ -937,7 +941,7 @@ export function AdminDashboardClient({
                 suppressHydrationWarning
                 type="button"
                 onClick={handleRemoveDemoData}
-                className="mt-2 rounded-full border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-4 py-2 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50"
+                className="mt-2 rounded-full border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-4 py-2 text-[13px] font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50"
               >
                 Remove all demo data
               </button>

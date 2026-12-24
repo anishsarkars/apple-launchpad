@@ -3,19 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import {
-  ArrowUpRight,
-  BadgeCheck,
-  Edit3,
-  Globe,
-  Info,
-  Megaphone,
-  Sparkles,
-} from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
-import { isBillingConfigured } from "@/lib/billing/dodo";
 import {
-  canPromoteApp,
   canUserEditApp,
   getAppBySlug,
   getCollections,
@@ -25,10 +15,10 @@ import {
 import {
   formatRelativeDate,
   getExternalDomain,
+  getPlatformNames,
   getSiteUrl,
   PRICING_LABELS,
 } from "@/lib/utils";
-import { PlatformBadge } from "@/components/ui/platform-badge";
 import { AppCard } from "@/components/ui/app-card";
 import { MediaGallery } from "@/components/apps/media-gallery";
 import { AppInteractions } from "@/components/apps/app-interactions";
@@ -43,13 +33,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const app = await getAppBySlug(slug);
   if (!app) {
-    return { title: "Application Not Found" };
+    return { title: "App not found" };
   }
   return {
     title: app.name,
     description: app.tagline,
     openGraph: {
-      title: `${app.name} — Launchpad`,
+      title: `${app.name} on Launchpad`,
       description: app.tagline,
       url: `${getSiteUrl()}/apps/${app.slug}`,
     },
@@ -73,8 +63,6 @@ async function AppDetailLoader({
     ? await getCollections(user.id, { onlyMine: true })
     : [];
   const canEdit = user ? canUserEditApp(user, app) : false;
-  const canPromote =
-    user !== null && isBillingConfigured() && canPromoteApp(user, app);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -82,119 +70,90 @@ async function AppDetailLoader({
     name: app.name,
     description: app.tagline,
     applicationCategory: app.category.name,
-    operatingSystem: app.platforms.join(", "),
+    operatingSystem: getPlatformNames(app.platforms)
+      .map((name) => (name === "Mac" ? "macOS" : name))
+      .join(", "),
     url: `${getSiteUrl()}/apps/${app.slug}`,
   };
 
+  const storeUrl = app.macAppStoreUrl || app.appStoreUrl;
+  const facts: Array<[string, React.ReactNode]> = [
+    ["Platform", getPlatformNames(app.platforms).join(", ")],
+    ["Price", app.priceDisplay || PRICING_LABELS[app.pricingModel]],
+    [
+      "Category",
+      <Link
+        key="category"
+        href={`/directory?category=${app.category.slug}`}
+        className="text-accent-text hover:underline"
+      >
+        {app.category.name}
+      </Link>,
+    ],
+    ...(app.version ? [["Version", app.version] as [string, string]] : []),
+    ["Listed", formatRelativeDate(app.publishedAt || app.createdAt)],
+    [
+      "Website",
+      <a
+        key="website"
+        href={app.websiteUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-accent-text hover:underline"
+      >
+        {getExternalDomain(app.websiteUrl)}
+      </a>,
+    ],
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
-      {/* Breadcrumb & Edit */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-cool">
-        <div className="flex items-center gap-1.5">
-          <Link href="/directory" className="hover:text-ink-soft hover:underline">
-            Directory
-          </Link>
-          <span>/</span>
-          <Link
-            href={`/directory?category=${app.category.slug}`}
-            className="hover:text-ink-soft hover:underline"
-          >
-            {app.category.name}
-          </Link>
-          <span>/</span>
-          <span className="text-ink-soft font-semibold">{app.name}</span>
-        </div>
-
-        <div className="flex gap-2">
-        {canPromote && (
-          <Link
-            href={`/apps/${app.slug}/promote`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-surface px-3.5 py-1.5 font-semibold text-ink-soft hover:border-ink-soft"
-          >
-            <Megaphone className="h-3.5 w-3.5" />
-            Promote
-          </Link>
-        )}
-        {canEdit && (
-          <Link
-            href={`/apps/${app.slug}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-surface px-3.5 py-1.5 font-semibold text-ink-soft hover:border-ink-soft"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            Edit app details
-          </Link>
-        )}
-        </div>
-      </div>
-
       {app.status !== "approved" && (
-        <div className="mb-5 rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/50 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
-          This listing is currently <strong>{app.status}</strong> and is only visible to you and platform administrators.
-        </div>
+        <p className="mb-8 rounded-2xl bg-faint px-5 py-4 text-sm text-ink-muted">
+          Only you and administrators can see this page. The app is not published
+          yet.
+        </p>
       )}
 
-      {app.isDemo && (
-        <div className="mb-5 flex items-center gap-2 rounded-2xl border border-line-soft bg-shell px-4 py-2.5 text-xs text-ink-cool">
-          <Info className="h-4 w-4 text-ink-cool shrink-0" />
-          <span>
-            <strong className="text-ink-soft">Demo directory entry:</strong> Seeded to demonstrate Apple ecosystem discovery. Check the developer&rsquo;s official website or App Store for current pricing and release versions.
-          </span>
-        </div>
-      )}
-
-      {/* Airbnb-style Listing Title Header */}
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-start gap-4">
-          <img
-            src={app.iconUrl}
-            alt={`${app.name} icon`}
-            width={72}
-            height={72}
-            className="h-18 w-18 shrink-0 rounded-[18px] border border-line-soft bg-surface object-cover shadow-xs"
-          />
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink-soft sm:text-3xl">
-                {app.name}
-              </h1>
-              {app.isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-3 py-1 text-xs font-semibold text-ink-soft">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Featured Pick
-                </span>
+      <header className="flex flex-col gap-6 sm:flex-row sm:items-center">
+        <img
+          src={app.iconUrl}
+          alt=""
+          width={128}
+          height={128}
+          className="h-28 w-28 shrink-0 rounded-[26px] object-cover sm:h-32 sm:w-32 sm:rounded-[29px]"
+        />
+        <div className="min-w-0">
+          <h1 className="text-4xl font-semibold tracking-[-0.03em]">{app.name}</h1>
+          <p className="mt-1 text-[19px] text-ink-muted">{app.tagline}</p>
+          <p className="mt-1 text-[15px]">
+            <Link
+              href={`/developers/${app.developerFull.slug}`}
+              className="inline-flex items-center gap-1 text-accent-text hover:underline"
+            >
+              {app.developerFull.name}
+              {app.developerFull.isVerified && (
+                <BadgeCheck className="h-4 w-4" aria-label="Verified developer" />
               )}
-            </div>
-            <p className="mt-1 text-[15.5px] text-ink-cool">{app.tagline}</p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              {app.platforms.map((platform) => (
-                <PlatformBadge key={platform} platform={platform} />
-              ))}
-              <Link
-                href={`/directory?category=${app.category.slug}`}
-                className="rounded-full border border-line-bold bg-surface px-3 py-0.5 text-[11.5px] font-semibold text-ink-soft hover:border-ink-soft"
-              >
-                {app.category.name}
-              </Link>
-            </div>
-          </div>
+            </Link>
+          </p>
         </div>
       </header>
 
-      {/* Media Gallery */}
-      <MediaGallery
-        appName={app.name}
-        screenshots={app.screenshots}
-        videoUrl={app.videoUrl}
-        isDemo={app.isDemo}
-      />
-
-      {/* Interactions Strip */}
-      <div className="mt-6 border-b border-line-soft pb-6">
+      <div className="mt-7 flex flex-wrap items-center gap-2">
+        <a
+          href={storeUrl || app.websiteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-10 items-center rounded-full bg-accent px-6 text-[15px] font-medium text-on-accent hover:bg-accent-hover"
+        >
+          {storeUrl ? "Get on the App Store" : "Visit website"}
+        </a>
         <AppInteractions
           appId={app.id}
           appSlug={app.slug}
@@ -205,70 +164,45 @@ async function AppDetailLoader({
           isAuthenticated={Boolean(user)}
           userCollections={userCollections}
         />
+        {canEdit && (
+          <Link
+            href={`/apps/${app.slug}/edit`}
+            className="px-3 text-[15px] text-accent-text hover:underline"
+          >
+            Edit
+          </Link>
+        )}
       </div>
 
-      {/* Airbnb 2/3 Left Narrative + 1/3 Sticky Action Card */}
-      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-3">
-        <div className="space-y-8 lg:col-span-2">
-          {/* Developer "Hosted by" row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line-soft pb-6">
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-lg font-bold text-ink-soft">
-                  Built by{" "}
-                  <Link
-                    href={`/developers/${app.developerFull.slug}`}
-                    className="hover:underline"
-                  >
-                    {app.developerFull.name}
-                  </Link>
-                </h2>
-                {app.developerFull.isVerified && (
-                  <BadgeCheck
-                    className="h-5 w-5 text-ink-soft"
-                    aria-label="Verified developer"
-                  />
-                )}
-              </div>
-              {app.developerFull.description && (
-                <p className="mt-1 text-sm text-ink-cool">
-                  {app.developerFull.description}
-                </p>
-              )}
-            </div>
-            <Link
-              href={`/developers/${app.developerFull.slug}`}
-              className="rounded-full border border-ink-soft px-4 py-2 text-xs font-semibold text-ink-soft hover:bg-hover"
-            >
-              View developer
-            </Link>
-          </div>
+      <div className="mt-10">
+        <MediaGallery
+          appName={app.name}
+          screenshots={app.screenshots}
+          videoUrl={app.videoUrl}
+          isDemo={app.isDemo}
+        />
+      </div>
 
-          {app.editorialNote && (
-            <div className="rounded-2xl border border-line-soft bg-shell p-5 text-sm text-ink-soft">
-              <span className="font-bold">Curator note:</span>{" "}
-              {app.editorialNote}
-            </div>
-          )}
-
-          {/* Description */}
+      <div className="mt-12 grid gap-12 lg:grid-cols-3">
+        <div className="space-y-12 lg:col-span-2">
           <section>
-            <h2 className="text-lg font-bold text-ink-soft">
-              About {app.name}
-            </h2>
-            <div className="mt-3 space-y-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">
+            <div className="whitespace-pre-line text-[17px] leading-relaxed">
               {app.description}
             </div>
-
+            {app.editorialNote && (
+              <p className="mt-6 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+                <span className="font-semibold">Our take:</span> {app.editorialNote}
+              </p>
+            )}
             {app.tags.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
                 {app.tags.map((t) => (
                   <Link
                     key={t.id}
                     href={`/directory?tag=${t.slug}`}
-                    className="rounded-full border border-line-bold bg-surface px-3.5 py-1 text-xs font-medium text-ink-soft hover:border-ink-soft"
+                    className="rounded-full bg-faint px-3.5 py-1 text-[13px] text-ink-muted hover:bg-subtle"
                   >
-                    #{t.name}
+                    {t.name}
                   </Link>
                 ))}
               </div>
@@ -284,101 +218,29 @@ async function AppDetailLoader({
           />
         </div>
 
-        {/* Sticky Action / Info Card */}
         <aside>
-          <div className="sticky top-8 rounded-2xl border border-line-soft bg-surface p-6 space-y-5">
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xl font-bold text-ink-soft">
-                  {PRICING_LABELS[app.pricingModel]}
-                </span>
-                <span className="text-xs font-medium text-ink-cool">
-                  {app.isPriceVerified ? "Verified" : "Community-submitted"}
-                </span>
-              </div>
-              {app.priceDisplay && (
-                <p className="mt-1 text-xs text-ink-cool">{app.priceDisplay}</p>
-              )}
-            </div>
-
-            <div className="space-y-2.5">
-              <a
-                href={app.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink-soft text-on-ink hover:bg-ink-hover text-sm font-bold shadow-xs transition-transform active:scale-[0.99]"
+          <dl className="text-[15px]">
+            {facts.map(([label, value]) => (
+              <div
+                key={label}
+                className="flex justify-between gap-4 border-b border-line py-3 first:pt-0"
               >
-                <Globe className="h-4 w-4" />
-                <span>Visit Official Website</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-              <p className="text-center text-[11px] text-ink-cool">
-                Leaving Launchpad → {getExternalDomain(app.websiteUrl)}
-              </p>
-
-              {app.macAppStoreUrl && (
-                <a
-                  href={app.macAppStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-full items-center justify-between rounded-xl border border-ink-soft bg-surface px-4 text-xs font-semibold text-ink-soft hover:bg-hover"
-                >
-                  <span>Mac App Store</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              )}
-              {app.appStoreUrl && (
-                <a
-                  href={app.appStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-full items-center justify-between rounded-xl border border-ink-soft bg-surface px-4 text-xs font-semibold text-ink-soft hover:bg-hover"
-                >
-                  <span>Apple App Store</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              )}
-            </div>
-
-            <dl className="space-y-3 border-t border-line-soft pt-4 text-xs">
-              <div className="flex items-center justify-between">
-                <dt className="text-ink-cool">Version</dt>
-                <dd className="font-mono font-medium text-ink-soft">
-                  {app.version ? `v${app.version}` : "Check App Store"}
-                </dd>
+                <dt className="text-ink-muted">{label}</dt>
+                <dd className="text-right">{value}</dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-ink-cool">Last verified</dt>
-                <dd className="font-medium text-ink-soft">
-                  {app.lastVerifiedAt
-                    ? formatRelativeDate(app.lastVerifiedAt)
-                    : "Unverified"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-ink-cool">Listed</dt>
-                <dd className="font-medium text-ink-soft">
-                  {formatRelativeDate(app.publishedAt || app.createdAt)}
-                </dd>
-              </div>
-            </dl>
-          </div>
+            ))}
+          </dl>
         </aside>
       </div>
 
-      {/* Related Applications */}
       {related.length > 0 && (
-        <section className="mt-16 border-t border-line-soft pt-10">
-          <h2 className="mb-6 text-xl font-bold tracking-[-0.02em] text-ink-soft">
-            Similar apps in {app.category.name}
+        <section className="mt-16">
+          <h2 className="border-b border-line pb-3 text-2xl font-semibold tracking-[-0.025em]">
+            More in {app.category.name}
           </h2>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
             {related.map((rel) => (
-              <AppCard
-                key={rel.id}
-                app={rel}
-                isAuthenticated={Boolean(user)}
-              />
+              <AppCard key={rel.id} app={rel} isAuthenticated={Boolean(user)} />
             ))}
           </div>
         </section>
@@ -395,8 +257,8 @@ export default function AppDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="h-64 rounded-2xl bg-shell" />
+        <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+          <div className="h-64 rounded-2xl bg-faint" />
         </div>
       }
     >

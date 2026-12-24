@@ -48,7 +48,7 @@ export function MediaGallery({
             key={`${src}-${idx}`}
             type="button"
             onClick={() => setViewerIndex(idx)}
-            className={`group relative overflow-hidden rounded-2xl border border-line-soft bg-shell text-left ${
+            className={`group relative overflow-hidden rounded-2xl border border-line-soft bg-faint text-left ${
               screenshots.length === 1 && !videoUrl ? "sm:col-span-2" : ""
             }`}
           >
@@ -57,7 +57,7 @@ export function MediaGallery({
               alt={`${appName} preview ${idx + 1}`}
               className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
-            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-surface/95 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-sm opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-surface/95 px-3 py-1.5 text-[13px] font-medium text-ink-soft shadow-sm opacity-0 transition-opacity group-hover:opacity-100">
               <Expand className="h-3.5 w-3.5" />
               View photo
             </span>
@@ -69,13 +69,13 @@ export function MediaGallery({
             href={videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-2xl border border-line-bold bg-shell p-6 text-center hover:bg-skeleton-soft transition-colors"
+            className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-2xl border border-line-bold bg-faint p-6 text-center hover:bg-skeleton-soft transition-colors"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-soft text-on-ink shadow-sm">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
               <Play className="h-5 w-5 ml-0.5" />
             </span>
             <span className="text-sm font-semibold text-ink-soft">
-              Watch demonstration video
+              Watch the video
             </span>
             <span className="text-xs text-ink-cool">
               Opens external video link ↗
@@ -86,7 +86,7 @@ export function MediaGallery({
 
       {isDemo && (
         <p className="text-xs text-ink-cool">
-          Demo entry — illustrative layout preview.
+          Example entry with a placeholder image.
         </p>
       )}
 

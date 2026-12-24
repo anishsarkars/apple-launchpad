@@ -17,7 +17,7 @@ export async function generateMetadata({
   if (!col) return { title: "Collection Not Found" };
   return {
     title: col.title,
-    description: col.description || `${col.title} — curated on Launchpad.`,
+    description: col.description || `${col.title}: a collection on Launchpad.`,
   };
 }
 
@@ -55,10 +55,10 @@ export default function CollectionDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
       <Suspense
         fallback={
-          <div className="h-56 rounded-2xl bg-shell" />
+          <div className="h-56 rounded-2xl bg-faint" />
         }
       >
         <CollectionDetailLoader params={params} />

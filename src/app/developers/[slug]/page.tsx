@@ -6,7 +6,6 @@ import { ArrowUpRight, BadgeCheck, Globe } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDeveloperBySlug } from "@/lib/db";
 import { AppCard } from "@/components/ui/app-card";
-import { PlatformBadge } from "@/components/ui/platform-badge";
 import { DeveloperEditForm } from "@/components/developers/developer-edit-form";
 
 export async function generateMetadata({
@@ -46,11 +45,11 @@ async function DeveloperLoader({
 
   return (
     <div className="space-y-10">
-      <header className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] space-y-5">
+      <header className="space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink-soft sm:text-3xl">
+              <h1 className="text-4xl font-semibold tracking-[-0.03em]">
                 {developer.name}
               </h1>
               {developer.isVerified && (
@@ -62,11 +61,6 @@ async function DeveloperLoader({
                 {developer.description}
               </p>
             )}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {developer.platforms?.map((p) => (
-                <PlatformBadge key={p} platform={p} />
-              ))}
-            </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -75,7 +69,7 @@ async function DeveloperLoader({
                 href={developer.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink-soft bg-surface px-4 text-xs font-semibold text-ink-soft hover:bg-hover"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:bg-hover"
               >
                 <Globe className="h-3.5 w-3.5" />
                 <span>Website</span>
@@ -87,7 +81,7 @@ async function DeveloperLoader({
                 href={developer.twitterUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-cool hover:border-ink-soft hover:text-ink-soft"
+                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-cool hover:border-ink-soft hover:text-ink-soft"
               >
                 <span>X / Twitter</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -98,7 +92,7 @@ async function DeveloperLoader({
                 href={developer.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-cool hover:border-ink-soft hover:text-ink-soft"
+                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-cool hover:border-ink-soft hover:text-ink-soft"
               >
                 <span>GitHub</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -110,16 +104,16 @@ async function DeveloperLoader({
         {canEdit && <DeveloperEditForm developer={developer} />}
       </header>
 
-      <section className="space-y-5">
-        <h2 className="text-xl font-bold text-ink-soft">
-          Published Applications ({apps.length})
+      <section>
+        <h2 className="border-b border-line pb-3 text-2xl font-semibold tracking-[-0.025em]">
+          Apps
         </h2>
         {apps.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
-            No published applications listed yet.
+          <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+            No apps yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
             {apps.map((app) => (
               <AppCard
                 key={app.id}
@@ -140,10 +134,10 @@ export default function DeveloperDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
       <Suspense
         fallback={
-          <div className="h-56 rounded-2xl bg-shell" />
+          <div className="h-56 rounded-2xl bg-faint" />
         }
       >
         <DeveloperLoader params={params} />

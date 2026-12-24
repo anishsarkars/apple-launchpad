@@ -18,7 +18,9 @@ export async function getAdminOverview() {
         (SELECT COUNT(*) FROM apps WHERE status = 'pending') AS pending_submissions,
         (SELECT COUNT(*) FROM votes) AS total_votes,
         (SELECT COUNT(*) FROM comments WHERE is_deleted = false) AS total_comments,
-        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports`) as Record<string, number>;
+        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports,
+        (SELECT COUNT(*) FROM orders WHERE status = 'paid') AS listings_sold,
+        (SELECT COALESCE(SUM(list_price), 0) FROM orders WHERE status = 'paid') AS listing_revenue`) as Record<string, number>;
 
   const recentSubmissionRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status IN ('pending', 'approved', 'rejected', 'unpublished')
@@ -32,6 +34,9 @@ export async function getAdminOverview() {
     totalVotes: Number(stats.total_votes ?? 0),
     totalComments: Number(stats.total_comments ?? 0),
     openReports: Number(stats.open_reports ?? 0),
+    listingsSold: Number(stats.listings_sold),
+    /** US dollars, before taxes, fees and discounts. */
+    listingRevenue: Number(stats.listing_revenue),
     recentApps: await hydrateAppSummaries(db, recentSubmissionRows),
   };
 }

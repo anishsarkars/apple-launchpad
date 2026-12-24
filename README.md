@@ -1,23 +1,13 @@
-# Launchpad — Apple App Discovery Platform
+# Launchpad
 
-**Product Hunt, exclusively for the Apple ecosystem.** Discover, explore, submit, and curate exceptional software for **macOS**, **iPhone**, and **iPad**.
+A paid directory of Mac and iOS apps. Developers pay once to list an app, an
+administrator reviews it, and visitors browse, vote, save and comment.
 
----
-
-## Features
-
-- **Curated Discovery Homepage**: Featured apps, rolling 7-day Trending This Week, Popular on macOS, Popular on iPhone & iPad, Recently Added, Hidden Gems, and Curated Collections.
-- **Full Browseable Directory**: Combined filtering by Apple platform (`macOS`, `iPhone`, `iPad`, `Universal`), category, pricing model, and tags, with sorting and pagination.
-- **Dedicated App Pages (`/apps/[slug]`)**: Full details, media gallery with keyboard-accessible lightbox, verified vs community-submitted metadata clarity, external store/website notices, threaded comments, bookmarking, upvoting, collection saving, and issue reporting.
-- **Global Search (`/search`)**: Live autocomplete across app names, descriptions, developers, categories, and tags, plus recent search history.
-- **Multi-Step App Submission (`/submit`) & Tracker (`/submissions`)**: Validated 4-step submission flow with PNG/JPEG/WebP magic-byte image upload validation, draft/pending workflow, admin notifications, and submission status tracking.
-- **Collections (`/collections` & `/collections/[slug]`)**: Public and private user collections, shareable URLs, and editorially curated collections.
-- **Developer Profiles (`/developers/[slug]`)**: Dedicated pages for indie developers and studios with verified ownership editing.
-- **User Accounts & Profiles (`/u/[username]`)**: Email authentication, password recovery, Sign in with Apple (when Supabase Apple OAuth is configured), profile editing, upvoted/saved/submitted tabs.
-- **Paid Promotions**: Owners of published apps can buy a labelled spot at the top of Featured through Dodo Payments.
-- **Admin Dashboard (`/admin`)**: Submission approval/rejection, featuring & Hidden Gem curation, metadata verification, user role/status management, content moderation for reported apps & comments, category/tag management, homepage section controls, and one-click demo data removal.
-
----
+- **Listing fee**: $9 for the first 10 apps, then $19, $29 and $39, through Dodo Payments.
+- **Review**: approve, reject with a note, feature, or unpublish apps in `/admin`.
+- **Discovery**: Mac and iOS lists, categories, search, collections and developer pages.
+- **Accounts**: email sign-up, password reset, profiles, saved apps and notifications.
+- Light and dark mode.
 
 ## Quick Start
 
@@ -46,6 +36,6 @@ These passwords only work in development.
 | Command | What it does |
 | :--- | :--- |
 | `npm run dev` | Start the development server |
-| `npm run build` | Production build |
+| `npm run build` | Production build. On Vercel production it also applies new migrations |
 | `npm run lint` / `npm run typecheck` | Static checks |
 | `npm run db:migrate` | Apply `supabase/migrations` to `DATABASE_URL` |

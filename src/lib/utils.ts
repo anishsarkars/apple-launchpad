@@ -16,12 +16,15 @@ export function slugify(input: string): string {
     .replace(/^-|-$/g, "");
 }
 
-export const PLATFORM_LABELS: Record<ApplePlatform, string> = {
-  macos: "macOS",
-  iphone: "iPhone",
-  ipad: "iPad",
-  universal: "Universal",
-};
+/** The site lists Mac and iOS apps; iPhone and iPad both count as iOS. */
+export function getPlatformNames(platforms: ApplePlatform[]): string[] {
+  const names: string[] = [];
+  if (platforms.some((p) => p === "macos" || p === "universal")) {
+    names.push("Mac");
+  }
+  if (platforms.some((p) => p !== "macos")) names.push("iOS");
+  return names;
+}
 
 export const PRICING_LABELS: Record<PricingModel, string> = {
   free: "Free",

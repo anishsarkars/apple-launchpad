@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-import { connection } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { isBillingConfigured } from "@/lib/billing/dodo";
-import { isSupabaseConfigured } from "@/lib/config";
+import { getMissingSettings, isSupabaseConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { isEmailConfigured } from "@/lib/email";
 
@@ -11,6 +10,7 @@ export async function GET() {
     storage: isSupabaseConfigured() ? "supabase" : "temporary demo",
     payments: isBillingConfigured(),
     email: isEmailConfigured(),
+    missing: getMissingSettings(),
   };
   try {
     await (await getDb()).get("SELECT 1 FROM categories LIMIT 1");

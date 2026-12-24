@@ -35,9 +35,9 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold text-ink-soft">
+    <div className="mx-auto max-w-sm px-5 py-20">
+      <div>
+        <h1 className="text-2xl font-semibold text-ink-soft">
           Reset your password
         </h1>
         <p className="mt-1.5 text-sm text-ink-cool">
@@ -51,7 +51,7 @@ export function ForgotPasswordForm({
             </div>
           )}
           {status && (
-            <div className="rounded-xl border border-line-bold bg-shell px-3.5 py-2.5 text-xs text-ink-soft">
+            <div className="rounded-xl border border-line-bold bg-faint px-3.5 py-2.5 text-xs text-ink-soft">
               {status}
             </div>
           )}
@@ -59,7 +59,7 @@ export function ForgotPasswordForm({
           <div>
             <label
               htmlFor="recover-email"
-              className="block text-xs font-semibold text-ink-soft mb-1.5"
+              className="block text-[13px] font-medium text-ink-soft mb-1.5"
             >
               Email
             </label>
@@ -71,7 +71,7 @@ export function ForgotPasswordForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -79,7 +79,7 @@ export function ForgotPasswordForm({
             suppressHydrationWarning
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-xl bg-ink-soft text-sm font-bold text-on-ink disabled:opacity-50"
+            className="h-11 w-full rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-50"
           >
             {loading ? "Sending..." : "Send recovery link"}
           </button>

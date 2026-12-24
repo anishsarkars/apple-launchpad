@@ -3,66 +3,88 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getCategories } from "@/lib/db";
+import { getListingPayment } from "@/lib/billing/listing";
+import { getCategories, getCurrentOffer } from "@/lib/db";
+import { PriceLadder } from "@/components/billing/price-ladder";
 import { AppSubmissionWizard } from "@/components/submissions/app-submission-wizard";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "Submit an App",
-  description:
-    "Submit a macOS, iPhone, or iPad application to the Launchpad discovery directory.",
+  title: "List your app",
+  description: "List your Mac or iOS app on Launchpad. Prices start at $9.",
 };
 
 async function SubmitLoader() {
   await io();
   const user = await getCurrentUser();
+  const offer = await getCurrentOffer();
+
   if (!user) {
     return (
-      <div className="rounded-3xl border border-line-bold bg-surface p-10 text-center shadow-[0_6px_16px_rgba(0,0,0,0.06)] space-y-4">
-        <h2 className="text-xl font-bold text-ink-soft">
-          Sign in to submit an application
-        </h2>
-        <p className="mx-auto max-w-md text-sm text-ink-cool">
-          Create a free account or sign in so you can track review status and manage your listing.
-        </p>
-        <div className="flex justify-center gap-2.5 pt-2">
-          <Link
-            href="/auth/login?next=/submit"
-            className="rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-6 py-2.5 text-xs font-bold"
-          >
-            Sign in
-          </Link>
+      <>
+        <PriceLadder offer={offer} />
+        <ol className="mt-12 grid gap-8 sm:grid-cols-3">
+          {[
+            ["Add your app", "Name, icon, screenshots and links. About five minutes."],
+            ["Pay once", "The price is fixed when you check out."],
+            ["Get reviewed", "We check every app, then publish it."],
+          ].map(([title, text]) => (
+            <li key={title}>
+              <p className="text-[17px] font-semibold">{title}</p>
+              <p className="mt-1 text-[15px] text-ink-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-12 flex items-center gap-6">
           <Link
             href="/auth/register?next=/submit"
-            className="rounded-full border border-line-bold bg-surface px-6 py-2.5 text-xs font-semibold text-ink-soft"
+            className="rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent hover:bg-accent-hover"
           >
             Create account
           </Link>
+          <Link
+            href="/auth/login?next=/submit"
+            className="text-accent-text hover:underline"
+          >
+            Sign in
+          </Link>
         </div>
-      </div>
+      </>
     );
   }
 
-  const categories = await getCategories();
-  return <AppSubmissionWizard categories={categories} mode="create" />;
+  const payment = await getListingPayment(user);
+  return (
+    <>
+      <PriceLadder offer={offer} />
+      {payment.state !== "open" && (
+        <p className="mt-6 rounded-2xl bg-faint px-5 py-4 text-sm text-ink-muted">
+          {payment.state === "closed"
+            ? "Payments open soon. You can save your app now and pay later."
+            : user.role === "admin"
+              ? "You are an administrator, so you list apps without paying."
+              : "This is a demo, so no payment is taken."}
+        </p>
+      )}
+      <div className="mt-12">
+        <AppSubmissionWizard
+          categories={await getCategories()}
+          mode="create"
+          payment={payment}
+        />
+      </div>
+    </>
+  );
 }
 
 export default function SubmitPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="mb-7">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
-          Submit an App
-        </h1>
-        <p className="mt-1.5 text-sm text-ink-cool">
-          Share an exceptional Mac, iPhone, or iPad application with the community. Every submission is reviewed before publishing.
-        </p>
-      </div>
-
-      <Suspense
-        fallback={
-          <div className="h-64 rounded-3xl bg-shell" />
-        }
-      >
+    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
+      <PageHeader
+        title="List your app"
+        subtitle="For Mac and iOS apps. The earlier you list, the less you pay."
+      />
+      <Suspense fallback={<div className="h-64 rounded-2xl bg-faint" />}>
         <SubmitLoader />
       </Suspense>
     </div>

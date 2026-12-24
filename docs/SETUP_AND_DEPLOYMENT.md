@@ -21,23 +21,16 @@ Holds the database, accounts and images.
    | `SUPABASE_SERVICE_ROLE_KEY` | API Keys: the secret (or legacy service_role) key |
    | `DATABASE_URL` | Connect → Transaction pooler, with your password filled in |
 
-3. Create the tables. Either put `DATABASE_URL` in `.env.local` and run
-
-   ```bash
-   npm run db:migrate
-   ```
-
-   or paste each file of `supabase/migrations/` into the SQL Editor, in order.
-   Pick one way and stay with it: the command only knows about files it applied.
-   Add `-- --with-demo` to the command to load the sample apps too.
-4. Authentication → URL Configuration: set the Site URL to your address and add
+3. Authentication → URL Configuration: set the Site URL to your address and add
    `https://your-domain/**` to the redirect URLs.
-5. Authentication → SMTP: connect your own mail server (Resend works). The
+4. Authentication → SMTP: connect your own mail server (Resend works). The
    built-in one only sends a few emails per hour and is meant for testing.
-6. Set `NEXT_PUBLIC_SITE_URL`, and `ADMIN_EMAILS` to your own email address.
-7. Delete `DATABASE_PROVIDER` in Vercel. While it is `local`, Supabase is ignored.
-8. Redeploy, sign up with your admin email, open the verification link, and visit
-   `/admin`.
+5. Set `NEXT_PUBLIC_SITE_URL`, and `ADMIN_EMAILS` to your own email address.
+6. Redeploy. The production build creates and updates the tables itself.
+7. Sign up with your admin email, open the verification link, and visit `/admin`.
+
+To run the migrations by hand, or to load the sample apps, put `DATABASE_URL` in
+`.env.local` and run `npm run db:migrate` (add `-- --with-demo` for the samples).
 
 Optional: verification links only work in the browser that requested them. To
 make them work anywhere, use this link in the "Confirm signup" email template:
@@ -48,24 +41,35 @@ make them work anywhere, use this link in the "Confirm signup" email template:
 Browsers never query the database. Every table has row level security on with no
 policies, and the server checks permissions before it reads or writes.
 
-## 2. Dodo Payments (for paid promotions)
+## 2. Dodo Payments (required to take listings)
 
-Listing is free. Owners of a published app can pay to appear first in Featured,
-labelled "Promoted". The feature is hidden until it is configured.
+Every app costs a one-time fee. The first 10 listings cost $9, the next 10 $19,
+the next 10 $29, and every one after that $39. The numbers are in
+`src/lib/pricing.ts`. Until both keys are set, people can only save drafts.
 
-1. In Dodo **test mode**, create two one-time products: a 7-day and a 30-day
-   promotion. You choose the prices; the site shows whatever Dodo has.
-2. Set `DODO_PRODUCT_PROMOTE_7_DAYS` and `DODO_PRODUCT_PROMOTE_30_DAYS` to the
-   product ids. One is enough if you only want one option.
-3. Create an API key → `DODO_PAYMENTS_API_KEY`.
-4. Add a webhook to `https://your-domain/api/webhooks/dodo` with the events
+1. In Dodo **test mode**, create an API key with write access →
+   `DODO_PAYMENTS_API_KEY`.
+2. Add a webhook to `https://your-domain/api/webhooks/dodo` with the events
    `payment.succeeded`, `payment.failed` and `refund.succeeded`. Its signing
    secret → `DODO_PAYMENTS_WEBHOOK_KEY`.
-5. Buy a promotion with a test card.
-6. After Dodo verifies your business, repeat steps 1–4 in live mode and set
-   `DODO_PAYMENTS_ENVIRONMENT=live_mode`.
+3. Redeploy and list an app with a test card.
+4. After Dodo verifies your business, repeat steps 1 and 2 in live mode and set
+   `DODO_PAYMENTS_ENVIRONMENT=live_mode`. Refund your test purchases first:
+   paid test orders count as sold listings.
 
-A full refund in Dodo ends the promotion. A partial refund does not.
+The site creates the product for each price in Dodo by itself. Do not archive
+those products or change their prices.
+
+What happens to an order:
+
+- The price is fixed when the payment page opens. People who are paying at the
+  same moment can each get the last slots at the lower price.
+- Payment sends the app to review. A rejected app can be resubmitted for free;
+  refund it in Dodo if you turn it down for good.
+- A full refund takes the app off the site and frees its slot. A partial refund
+  changes nothing.
+- If someone pays twice for one app, admins get a notification to refund it.
+- Administrators list apps without paying.
 
 ## 3. Email with Resend
 
@@ -77,7 +81,7 @@ get one when their app is approved, rejected or unpublished.
 
 Set `LEGAL_BUSINESS_NAME` and `SUPPORT_EMAIL` to show `/terms`, `/privacy` and
 `/refunds`. **Read them first**: they are drafts that commit you to things, such
-as refunds within 24 hours. The text is in `src/app/terms`, `privacy` and
+as refunding the fee when you turn an app down. The text is in `src/app/terms`, `privacy` and
 `refunds`.
 
 ## 5. Sign in with Apple (optional)
@@ -92,7 +96,8 @@ Needs a paid Apple Developer account.
 
 ## Checking a deployment
 
-`/api/health` shows whether the database answers and which services are set up.
+`/api/health` shows whether the database answers, which services are set up, and
+the names of the settings that are still missing.
 
 ## Removing the sample apps
 

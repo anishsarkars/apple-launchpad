@@ -2,17 +2,13 @@ import "server-only";
 import { getAdminEmails } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { sendEmail } from "@/lib/email";
-import type { UserProfile } from "@/lib/types";
 import { getSiteUrl } from "@/lib/utils";
 
-export async function emailAdminsAboutSubmission(
-  user: UserProfile,
-  appName: string
-) {
+export async function emailAdminsAboutSubmission(appName: string) {
   await sendEmail({
     to: getAdminEmails(),
     subject: `New app to review: ${appName}`,
-    text: `${user.fullName} (@${user.username}) submitted ${appName}.\n\nReview it: ${getSiteUrl()}/admin`,
+    text: `${appName} was submitted.\n\nReview it: ${getSiteUrl()}/admin`,
   });
 }
 

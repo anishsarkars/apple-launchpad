@@ -3,8 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getListingPayment } from "@/lib/billing/listing";
 import { canUserEditApp, getAppBySlug, getCategories } from "@/lib/db";
 import { AppSubmissionWizard } from "@/components/submissions/app-submission-wizard";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Edit Application",
@@ -35,6 +37,7 @@ async function EditAppLoader({
       categories={await getCategories()}
       mode="edit"
       existingApp={app}
+      payment={await getListingPayment(user, app)}
     />
   );
 }
@@ -45,18 +48,11 @@ export default function EditAppPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="mb-7">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
-          Edit Application Details
-        </h1>
-        <p className="mt-1 text-sm text-ink-cool">
-          Update screenshots, description, links, or version details.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
+      <PageHeader title="Edit app" />
       <Suspense
         fallback={
-          <div className="h-64 rounded-3xl bg-shell" />
+          <div className="h-64 rounded-2xl bg-faint" />
         }
       >
         <EditAppLoader params={params} />

@@ -39,13 +39,6 @@ export async function hydrateAppSummaries(
   const featuredRows = await db.all(`SELECT app_id FROM featured_apps WHERE app_id IN (${placeholders})`, appIds) as Array<{ app_id: string }>;
   const featuredSet = new Set(featuredRows.map((f) => f.app_id));
 
-  const promotedRows = await db.all<{ app_id: string }>(
-    `SELECT app_id FROM promotions
-     WHERE now() BETWEEN starts_at AND ends_at AND app_id IN (${placeholders})`,
-    appIds
-  );
-  const promotedSet = new Set(promotedRows.map((p) => p.app_id));
-
   const votedSet = new Set<string>();
   const bookmarkedSet = new Set<string>();
   if (viewerId) {
@@ -86,7 +79,6 @@ export async function hydrateAppSummaries(
       isPriceVerified: Boolean(r.is_price_verified),
       status: r.status as AppStatus,
       isFeatured: featuredSet.has(id),
-      isPromoted: promotedSet.has(id),
       isHiddenGem: Boolean(r.is_hidden_gem),
       isDemo: Boolean(r.is_demo),
       upvoteCount: Number(r.upvote_count ?? 0),

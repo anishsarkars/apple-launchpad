@@ -5,7 +5,6 @@ export function getDatabaseUrl(): string | undefined {
 
 /** Supabase provides the database, sign-in and file storage together. */
 export function isSupabaseConfigured(): boolean {
-  if (process.env.DATABASE_PROVIDER === "local") return false;
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
@@ -40,4 +39,21 @@ export function getAdminEmails(): string[] {
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
+}
+
+/** Names of the settings a live site still needs, for /api/health. */
+export function getMissingSettings(): string[] {
+  const names = [
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "ADMIN_EMAILS",
+    "DODO_PAYMENTS_API_KEY",
+    "DODO_PAYMENTS_WEBHOOK_KEY",
+    "RESEND_API_KEY",
+    "NOTIFICATION_FROM_EMAIL",
+    "LEGAL_BUSINESS_NAME",
+    "SUPPORT_EMAIL",
+  ].filter((name) => !process.env[name]);
+  return getDatabaseUrl() ? names : ["DATABASE_URL", ...names];
 }

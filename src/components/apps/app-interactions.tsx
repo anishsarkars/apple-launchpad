@@ -3,18 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUp,
+  Bookmark,
   Check,
+  ChevronUp,
   Flag,
   FolderPlus,
-  Heart,
   Plus,
-  Share2,
+  Share,
   X,
 } from "lucide-react";
 import type { Collection } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast-provider";
+
+const ICON_BUTTON =
+  "flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-ink-dim hover:bg-skeleton hover:text-ink";
 
 export function AppInteractions({
   appId,
@@ -77,8 +80,8 @@ export function AppInteractions({
       setBookmarked(Boolean(data.bookmarked));
       showToast(
         data.bookmarked
-          ? `Saved ${appName} to wishlist`
-          : `Removed ${appName} from saved`,
+          ? `Saved ${appName}`
+          : `Removed ${appName}`,
         "success"
       );
     }
@@ -159,7 +162,7 @@ export function AppInteractions({
       if (res.ok) {
         setReportOpen(false);
         setReportDetails("");
-        showToast("Thank you — your report has been sent to moderators.", "success");
+        showToast("Thank you. Your report has been sent.", "success");
       } else {
         const d = await res.json().catch(() => ({}));
         showToast(d.error || "Could not submit report.", "error");
@@ -170,41 +173,36 @@ export function AppInteractions({
   }
 
   return (
-    <div className="relative flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         suppressHydrationWarning
         type="button"
         onClick={handleUpvote}
         aria-pressed={upvoted}
         className={cn(
-          "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors tabular-nums",
+          "inline-flex h-10 items-center gap-1 rounded-full pl-3 pr-4 text-[15px] font-medium tabular-nums transition-colors",
           upvoted
-            ? "border-ink-soft bg-subtle text-ink-soft"
-            : "border-line-bold bg-surface text-ink-soft hover:border-ink-soft"
+            ? "bg-accent text-on-accent"
+            : "bg-subtle text-accent-text hover:bg-skeleton"
         )}
       >
-        <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
-        <span>{upvoted ? "Upvoted" : "Upvote"}</span>
-        <span>· {upvoteCount}</span>
+        <ChevronUp className="h-5 w-5" strokeWidth={2.2} />
+        {upvoted ? "Upvoted" : "Upvote"} {upvoteCount}
       </button>
-
       <button
         suppressHydrationWarning
         type="button"
         onClick={handleBookmark}
         aria-pressed={bookmarked}
-        className={cn(
-          "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors",
-          bookmarked
-            ? "border-ink-soft/40 bg-subtle text-ink-soft"
-            : "border-line-bold bg-surface text-ink-soft hover:border-ink-soft"
-        )}
+        aria-label={bookmarked ? "Saved" : "Save"}
+        title={bookmarked ? "Saved" : "Save"}
+        className={ICON_BUTTON}
       >
-        <Heart
-          className="h-4 w-4"
+        <Bookmark
+          className="h-[18px] w-[18px]"
+          strokeWidth={1.8}
           fill={bookmarked ? "currentColor" : "none"}
         />
-        <span>{bookmarked ? "Saved" : "Save"}</span>
       </button>
 
       <div className="relative">
@@ -215,16 +213,18 @@ export function AppInteractions({
             if (!isAuthenticated) return requireAuth();
             setColOpen(!colOpen);
           }}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-semibold text-ink-soft hover:border-ink-soft"
+          aria-label="Add to collection"
+          title="Add to collection"
+          aria-expanded={colOpen}
+          className={ICON_BUTTON}
         >
-          <FolderPlus className="h-4 w-4 text-ink-cool" />
-          <span>Add to collection</span>
+          <FolderPlus className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </button>
 
         {colOpen && (
           <div className="absolute left-0 top-12 z-30 w-72 rounded-2xl border border-line-bold bg-surface p-3 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
             <div className="flex items-center justify-between pb-2 border-b border-line-soft">
-              <span className="text-xs font-bold text-ink-soft">
+              <span className="text-[13px] font-medium text-ink-soft">
                 Save to a collection
               </span>
               <button
@@ -275,13 +275,13 @@ export function AppInteractions({
                 value={newColTitle}
                 onChange={(e) => setNewColTitle(e.target.value)}
                 placeholder="New collection title..."
-                className="h-8.5 flex-1 rounded-full border border-line-bold bg-shell px-3 text-xs focus:border-ink-soft focus:bg-surface focus:outline-none"
+                className="h-8.5 flex-1 rounded-full border border-line-bold bg-faint px-3 text-xs focus:border-accent focus:bg-surface focus:outline-none"
               />
               <button
                 suppressHydrationWarning
                 type="submit"
                 disabled={creatingCol || !newColTitle.trim()}
-                className="h-8.5 rounded-full bg-ink-soft px-3 text-xs font-semibold text-on-ink disabled:opacity-40"
+                className="h-8.5 rounded-full bg-accent px-3 text-[13px] font-medium text-on-accent disabled:opacity-40"
               >
                 Create
               </button>
@@ -294,12 +294,12 @@ export function AppInteractions({
         suppressHydrationWarning
         type="button"
         onClick={handleShare}
-        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-medium text-ink-soft hover:border-ink-soft"
+        aria-label="Share"
+        title="Share"
+        className={ICON_BUTTON}
       >
-        <Share2 className="h-4 w-4" />
-        <span className="hidden sm:inline">Share</span>
+        <Share className="h-[18px] w-[18px]" strokeWidth={1.8} />
       </button>
-
       <button
         suppressHydrationWarning
         type="button"
@@ -307,11 +307,11 @@ export function AppInteractions({
           if (!isAuthenticated) return requireAuth();
           setReportOpen(true);
         }}
-        title="Report incorrect information"
-        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-medium text-ink-cool hover:border-ink-soft hover:text-ink-soft"
+        aria-label="Report a problem"
+        title="Report a problem"
+        className={ICON_BUTTON}
       >
-        <Flag className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Report</span>
+        <Flag className="h-[18px] w-[18px]" strokeWidth={1.8} />
       </button>
 
       {reportOpen && (
@@ -325,7 +325,7 @@ export function AppInteractions({
             className="w-full max-w-md rounded-2xl border border-line-bold bg-surface p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink-soft">
+              <h3 className="text-base font-semibold text-ink-soft">
                 Report an issue with {appName}
               </h3>
               <button
@@ -338,14 +338,14 @@ export function AppInteractions({
               </button>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-cool mb-1">
+              <label className="block text-[13px] font-medium text-ink-cool mb-1">
                 Reason
               </label>
               <select
                 suppressHydrationWarning
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-shell px-3 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-faint px-3 text-sm"
               >
                 <option>Incorrect pricing or metadata</option>
                 <option>Broken or misleading links</option>
@@ -354,7 +354,7 @@ export function AppInteractions({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-cool mb-1">
+              <label className="block text-[13px] font-medium text-ink-cool mb-1">
                 Details (optional)
               </label>
               <textarea
@@ -363,7 +363,7 @@ export function AppInteractions({
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
                 placeholder="Share what should be corrected or reviewed..."
-                className="w-full rounded-xl border border-line-bold bg-shell p-3 text-sm focus:border-ink-soft focus:bg-surface focus:outline-none"
+                className="w-full rounded-xl border border-line-bold bg-faint p-3 text-sm focus:border-accent focus:bg-surface focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -371,7 +371,7 @@ export function AppInteractions({
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setReportOpen(false)}
-                className="rounded-full border border-line-bold px-4 py-2 text-xs font-semibold text-ink-soft"
+                className="rounded-full border border-line-bold px-4 py-2 text-[13px] font-medium text-ink-soft"
               >
                 Cancel
               </button>
@@ -379,7 +379,7 @@ export function AppInteractions({
                 suppressHydrationWarning
                 type="submit"
                 disabled={submittingReport}
-                className="rounded-full bg-ink-soft px-5 py-2 text-xs font-semibold text-on-ink disabled:opacity-50"
+                className="rounded-full bg-accent px-5 py-2 text-[13px] font-medium text-on-accent disabled:opacity-50"
               >
                 {submittingReport ? "Submitting..." : "Submit report"}
               </button>
