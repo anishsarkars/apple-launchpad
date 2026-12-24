@@ -3,11 +3,13 @@ import crypto from "node:crypto";
 import { getDb, type Db } from "@/lib/db/client";
 import {
   BASE_APP_SELECT,
+  LISTED,
   hydrateAppDetail,
   hydrateAppSummaries,
   mapCategoryRow,
 } from "@/lib/db/mappers";
 import { isAppPaid } from "@/lib/db/billing-repo";
+import { getPlannedWeek } from "@/lib/launch";
 import { slugify } from "@/lib/utils";
 import type { AppSubmissionInput, AppUpdateInput } from "@/lib/validation";
 import type {
@@ -25,7 +27,7 @@ import type {
 export async function getCategories(): Promise<Category[]> {
   const db = await getDb();
   const rows = await db.all(`SELECT c.*,
-        (SELECT COUNT(*) FROM apps a WHERE a.category_id = c.id AND a.status = 'approved') AS app_count
+        (SELECT COUNT(*) FROM apps a WHERE a.category_id = c.id AND ${LISTED}) AS app_count
        FROM categories c
        ORDER BY c.sort_order ASC, c.name ASC`) as Array<Record<string, unknown>>;
   return rows.map(mapCategoryRow);
@@ -46,7 +48,7 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
 
   const featuredRows = await db.all(`${BASE_APP_SELECT}
        JOIN featured_apps fa ON fa.app_id = a.id
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
        ORDER BY fa.featured_order ASC, fa.featured_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
@@ -64,29 +66,29 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
        FROM apps a
        JOIN categories c ON c.id = a.category_id
        JOIN developers d ON d.id = a.developer_id
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
        ORDER BY weekly_votes DESC, a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
   const popularMacRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
          AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('macos', 'universal'))
        ORDER BY a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
   const popularMobileRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
          AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('iphone', 'ipad', 'universal'))
        ORDER BY a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
   const recentRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
        ORDER BY a.published_at DESC, a.created_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
   const hiddenGemRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.status = 'approved' AND a.is_hidden_gem = true
+       WHERE ${LISTED} AND a.is_hidden_gem = true
        ORDER BY a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
@@ -94,7 +96,7 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND a.status = 'approved') AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE col.is_public = true AND col.is_curated = true
@@ -146,7 +148,7 @@ export async function queryDirectory(
   const pageSize = Math.min(48, Math.max(1, Math.trunc(filters.pageSize || 18)));
   const offset = (page - 1) * pageSize;
 
-  const where: string[] = ["a.status = 'approved'"];
+  const where: string[] = [LISTED];
   const params: Array<string | number> = [];
 
   if (filters.q && filters.q.trim()) {
@@ -268,7 +270,7 @@ export async function searchAutocomplete(query: string, limit = 6) {
   const apps = await db.all(`SELECT a.id, a.slug, a.name, a.tagline, a.icon_url, c.name AS category_name
        FROM apps a
        JOIN categories c ON c.id = a.category_id
-       WHERE a.status = 'approved'
+       WHERE ${LISTED}
          AND (lower(a.name) LIKE ? OR lower(a.tagline) LIKE ? OR lower(c.name) LIKE ?)
        ORDER BY a.upvote_count DESC
        LIMIT ?`, [pattern, pattern, pattern, limit]) as Array<{
@@ -333,7 +335,7 @@ export async function getRelatedApps(
 ): Promise<AppSummary[]> {
   const db = await getDb();
   const rows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.status = 'approved' AND a.id != ? AND a.category_id = ?
+       WHERE ${LISTED} AND a.id != ? AND a.category_id = ?
        ORDER BY a.upvote_count DESC
        LIMIT 4`, [appId, categoryId]) as Array<Record<string, unknown>>;
   return await hydrateAppSummaries(db, rows, viewerId);
@@ -467,8 +469,9 @@ export async function createSubmission(
       `INSERT INTO apps (
         id, slug, name, tagline, description, icon_url, screenshots, video_url,
         category_id, developer_id, submitted_by, pricing_model, price_display,
-        website_url, app_store_url, mac_app_store_url, version, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        website_url, app_store_url, mac_app_store_url, version, status,
+        launch_week
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         appId,
         await availableSlug(tx, input.name),
@@ -488,6 +491,7 @@ export async function createSubmission(
         input.macAppStoreUrl || null,
         input.version || null,
         status,
+        getPlannedWeek(input.launchWeek),
       ]
     );
     await replacePlatforms(tx, appId, input.platforms);
@@ -632,9 +636,9 @@ export async function getUserSubmissions(userId: string): Promise<SubmissionReco
 export async function getDevelopers(): Promise<Developer[]> {
   const db = await getDb();
   const rows = await db.all(`SELECT d.*,
-        (SELECT COUNT(*) FROM apps a WHERE a.developer_id = d.id AND a.status = 'approved') AS app_count
+        (SELECT COUNT(*) FROM apps a WHERE a.developer_id = d.id AND ${LISTED}) AS app_count
        FROM developers d
-       WHERE EXISTS (SELECT 1 FROM apps a WHERE a.developer_id = d.id AND a.status = 'approved')
+       WHERE EXISTS (SELECT 1 FROM apps a WHERE a.developer_id = d.id AND ${LISTED})
        ORDER BY app_count DESC, d.name ASC`) as Array<Record<string, unknown>>;
 
   return rows.map((r) => ({
@@ -661,7 +665,7 @@ export async function getDeveloperBySlug(slug: string, viewerId?: string | null)
   if (!row) return null;
 
   const appRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.developer_id = ? AND a.status = 'approved'
+       WHERE a.developer_id = ? AND ${LISTED}
        ORDER BY a.upvote_count DESC, a.published_at DESC`, [String(row.id)]) as Array<Record<string, unknown>>;
 
   const apps = await hydrateAppSummaries(db, appRows, viewerId);

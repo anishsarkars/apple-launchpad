@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getBookableWeeks } from "@/lib/launch";
 
 export const APPLE_PLATFORMS = ["macos", "iphone", "ipad", "universal"] as const;
 export const PRICING_MODELS = [
@@ -107,6 +108,10 @@ export const appSubmissionSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(32)).max(8).optional().default([]),
   submissionNotes: z.string().trim().max(1000).optional().default(""),
   submitMode: z.enum(["draft", "pending"]).default("pending"),
+  launchWeek: z
+    .string()
+    .refine((week) => getBookableWeeks().includes(week), "Choose a launch week from the list.")
+    .optional(),
 });
 
 // Fields with a default need an override, or a partial update would reset them.

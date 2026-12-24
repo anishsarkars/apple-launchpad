@@ -1,8 +1,9 @@
 # Launchpad
 
-A paid directory of Mac and iOS apps. Developers pay once to list an app, an
+A weekly launch board and paid directory of Mac and iOS apps. Developers pay once to list an app, an
 administrator reviews it, and visitors browse, vote, save and comment.
 
+- **Weekly launches**: apps launch on Mondays, votes run until Sunday, the top three win a badge, and past weeks stay online.
 - **Listing fee**: $9 for the first 10 apps, then $19, $29 and $39, through Dodo Payments.
 - **Review**: approve, reject with a note, feature, or unpublish apps in `/admin`.
 - **Discovery**: Mac and iOS lists, categories, search, collections and developer pages.

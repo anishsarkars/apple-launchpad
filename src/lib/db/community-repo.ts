@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db/client";
-import { BASE_APP_SELECT, hydrateAppSummaries } from "@/lib/db/mappers";
+import { BASE_APP_SELECT, hydrateAppSummaries, LISTED } from "@/lib/db/mappers";
 import { slugify } from "@/lib/utils";
 import type {
   Collection,
@@ -16,10 +16,10 @@ export async function toggleVote(
   appId: string
 ): Promise<{ upvoted: boolean; upvoteCount: number } | { error: string }> {
   const db = await getDb();
-  const app = await db.get("SELECT id, status FROM apps WHERE id = ?", [appId]) as { id: string; status: string } | undefined;
+  const app = await db.get(`SELECT a.id FROM apps a WHERE a.id = ? AND ${LISTED}`, [appId]);
 
-  if (!app || app.status !== "approved") {
-    return { error: "Application is not available for voting." };
+  if (!app) {
+    return { error: "Voting opens when this app launches." };
   }
 
   return db.tx(async (tx) => {
@@ -124,9 +124,9 @@ export async function createComment(
   parentId?: string | null
 ): Promise<{ comment: CommentItem } | { error: string }> {
   const db = await getDb();
-  const app = await db.get("SELECT id, status FROM apps WHERE id = ?", [appId]) as { id: string; status: string } | undefined;
-  if (!app || app.status !== "approved") {
-    return { error: "Cannot comment on this application." };
+  const app = await db.get(`SELECT a.id FROM apps a WHERE a.id = ? AND ${LISTED}`, [appId]);
+  if (!app) {
+    return { error: "Comments open when this app launches." };
   }
 
   if (parentId) {
@@ -212,7 +212,7 @@ export async function getCollections(
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND a.status = 'approved') AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE ${where}
@@ -261,7 +261,7 @@ export async function getCollectionBySlug(
 
   const appRows = await db.all(`${BASE_APP_SELECT}
        JOIN collection_apps ca ON ca.app_id = a.id
-       WHERE ca.collection_id = ? AND a.status = 'approved'
+       WHERE ca.collection_id = ? AND ${LISTED}
        ORDER BY ca.sort_order ASC, ca.added_at DESC`, [String(row.id)]) as Array<Record<string, unknown>>;
 
   const apps = await hydrateAppSummaries(db, appRows, viewer?.id);
@@ -426,18 +426,18 @@ export async function getPublicProfile(
   };
 
   const submittedRows = await db.all(`${BASE_APP_SELECT}
-       WHERE a.submitted_by = ? AND a.status = 'approved'
+       WHERE a.submitted_by = ? AND ${LISTED}
        ORDER BY a.published_at DESC`, [profileId]) as Array<Record<string, unknown>>;
 
   const upvotedRows = await db.all(`${BASE_APP_SELECT}
        JOIN votes v ON v.app_id = a.id
-       WHERE v.user_id = ? AND a.status = 'approved'
+       WHERE v.user_id = ? AND ${LISTED}
        ORDER BY v.created_at DESC`, [profileId]) as Array<Record<string, unknown>>;
 
   const savedRows = isOwn
     ? (await db.all(`${BASE_APP_SELECT}
            JOIN bookmarks b ON b.app_id = a.id
-           WHERE b.user_id = ? AND a.status = 'approved'
+           WHERE b.user_id = ? AND ${LISTED}
            ORDER BY b.created_at DESC`, [profileId]) as Array<Record<string, unknown>>)
     : [];
 
@@ -445,7 +445,7 @@ export async function getPublicProfile(
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND a.status = 'approved') AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE col.user_id = ? AND (${isOwn ? "1=1" : "col.is_public = true"})

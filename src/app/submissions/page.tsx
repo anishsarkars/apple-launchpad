@@ -7,6 +7,18 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getListingPayment } from "@/lib/billing/listing";
 import { getOrder, getUserSubmissions, type OrderRecord } from "@/lib/db";
 import { PayButton, PendingOrderRefresh } from "@/components/billing/checkout";
+import { LaunchKit } from "@/components/launches/launch-kit";
+import { WeekSelect } from "@/components/launches/week-select";
+import {
+  formatLaunchDay,
+  formatTimeLeft,
+  formatWeek,
+  getBookableWeeks,
+  getLaunchPhase,
+  getPlannedWeek,
+} from "@/lib/launch";
+import type { SubmissionRecord } from "@/lib/types";
+import { getSiteUrl } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -16,10 +28,24 @@ export const metadata: Metadata = { title: "My apps" };
 const STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
   pending: "In review",
-  approved: "Live",
+  approved: "Listed",
   rejected: "Needs changes",
   unpublished: "Not listed",
 };
+
+function describeStatus({ status, app }: SubmissionRecord): string {
+  if (status !== "approved" || !app.launchWeek) return STATUS_LABEL[status];
+  const phase = getLaunchPhase(app.launchWeek);
+  if (phase === "upcoming") return `Launches ${formatLaunchDay(app.launchWeek)}`;
+  return phase === "live"
+    ? `Launch week · ${formatTimeLeft(app.launchWeek)}`
+    : `Launched ${formatWeek(app.launchWeek)}`;
+}
+
+/** False once an app has been live, even if it was taken down later. */
+function canMoveLaunch({ app }: SubmissionRecord): boolean {
+  return !app.publishedAt || new Date(app.publishedAt) > new Date();
+}
 
 const ORDER_MESSAGE: Record<OrderRecord["status"], string> = {
   pending: "Waiting for your payment to be confirmed. This usually takes a few seconds.",
@@ -65,7 +91,7 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
             href="/submit"
             className="mt-2 inline-block text-accent-text hover:underline"
           >
-            List your first app
+            Launch your first app
           </Link>
         </div>
       )}
@@ -79,7 +105,7 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
           return (
             <li
               key={sub.id}
-              className="flex flex-col gap-4 border-b border-line py-5 sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 border-b border-line py-5 sm:flex-row sm:flex-wrap sm:items-center"
             >
               <img
                 src={sub.app.iconUrl}
@@ -94,7 +120,7 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
                   {sub.app.name}
                 </Link>
                 <p className="mt-0.5 text-sm text-ink-muted">
-                  {STATUS_LABEL[sub.status]}
+                  {describeStatus(sub)}
                   {payment.state === "open" && " · Not paid yet"}
                   {payment.state === "closed" && " · Payments open soon"}
                 </p>
@@ -106,6 +132,15 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
                 )}
               </div>
               <div className="flex flex-wrap items-start gap-2">
+                {canMoveLaunch(sub) && (
+                  <WeekSelect
+                    key={getPlannedWeek(sub.app.launchWeek)}
+                    appId={sub.app.id}
+                    appName={sub.app.name}
+                    value={getPlannedWeek(sub.app.launchWeek)}
+                    weeks={getBookableWeeks()}
+                  />
+                )}
                 {canEdit && (
                   <Link href={`/apps/${sub.app.slug}/edit`} className={SECONDARY_BUTTON}>
                     {sub.status === "rejected" ? "Edit and resubmit" : "Edit"}
@@ -115,6 +150,13 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
                   <PayButton appId={sub.app.id} price={payment.price} />
                 )}
               </div>
+              {sub.status === "approved" && (
+                <LaunchKit
+                  slug={sub.app.slug}
+                  name={sub.app.name}
+                  siteUrl={getSiteUrl()}
+                />
+              )}
             </li>
           );
         })}

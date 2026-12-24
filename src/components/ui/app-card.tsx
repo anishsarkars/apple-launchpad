@@ -3,16 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronUp } from "lucide-react";
+import { ChevronUp, MessageCircle } from "lucide-react";
 import type { AppSummary } from "@/lib/types";
 import { cn, getPlatformNames, PRICING_LABELS } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast-provider";
 
+const MEDALS = ["bg-gold", "bg-silver", "bg-bronze"].map(
+  (color) => `${color} text-on-medal`
+);
+
 export function AppCard({
   app,
+  rank,
   isAuthenticated = false,
 }: {
   app: AppSummary;
+  /** Its place in a launch week. Adds the number and a larger vote button. */
+  rank?: number;
   isAuthenticated?: boolean;
 }) {
   const router = useRouter();
@@ -60,6 +67,17 @@ export function AppCard({
 
   return (
     <article className="relative flex items-center gap-4 border-b border-line py-4">
+      {rank !== undefined && (
+        <span
+          className={cn(
+            "-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
+            MEDALS[rank - 1] ?? "text-ink-muted"
+          )}
+        >
+          <span className="sr-only">Place </span>
+          {rank}
+        </span>
+      )}
       <img
         src={app.iconUrl}
         alt=""
@@ -83,6 +101,14 @@ export function AppCard({
             app.category.name,
             PRICING_LABELS[app.pricingModel],
           ].join(" · ")}
+          {rank !== undefined && app.commentCount > 0 && (
+            <>
+              {" · "}
+              <MessageCircle className="mb-0.5 inline h-3 w-3" aria-hidden />{" "}
+              {app.commentCount}
+              <span className="sr-only"> comments</span>
+            </>
+          )}
         </p>
       </div>
       <button
@@ -93,7 +119,10 @@ export function AppCard({
         aria-label={`${upvoted ? "Remove upvote for" : "Upvote"} ${app.name}, ${upvoteCount}`}
         aria-pressed={upvoted}
         className={cn(
-          "relative z-10 inline-flex h-8 min-w-14 shrink-0 items-center justify-center gap-0.5 rounded-full pl-2 pr-3 text-sm font-semibold tabular-nums transition-colors",
+          "relative z-10 inline-flex shrink-0 items-center justify-center text-sm font-semibold tabular-nums transition-colors",
+          rank === undefined
+            ? "h-8 min-w-14 gap-0.5 rounded-full pl-2 pr-3"
+            : "h-14 w-14 flex-col rounded-2xl leading-tight",
           upvoted
             ? "bg-accent text-on-accent"
             : "bg-subtle text-accent-text hover:bg-skeleton"

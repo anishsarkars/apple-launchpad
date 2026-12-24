@@ -1,7 +1,9 @@
 import "server-only";
 import { getAdminEmails } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
-import { sendEmail } from "@/lib/email";
+import { runLaunchJobs } from "@/lib/db/launch-repo";
+import { sendEmail, sendEmails } from "@/lib/email";
+import { formatLaunchDay, getLaunchPhase } from "@/lib/launch";
 import { getSiteUrl } from "@/lib/utils";
 
 export async function emailAdminsAboutSubmission(appName: string) {
@@ -18,8 +20,13 @@ export async function emailSubmitterAboutReview(
   reviewerNotes: string
 ) {
   const db = await getDb();
-  const row = await db.get<{ name: string; slug: string; email: string }>(
-    `SELECT a.name, a.slug, p.email
+  const row = await db.get<{
+    name: string;
+    slug: string;
+    launch_week: string | null;
+    email: string;
+  }>(
+    `SELECT a.name, a.slug, a.launch_week, p.email
      FROM apps a JOIN profiles p ON p.id = a.submitted_by
      WHERE a.id = ?`,
     [appId]
@@ -27,9 +34,13 @@ export async function emailSubmitterAboutReview(
   if (!row) return;
   const note = reviewerNotes.trim() ? `\n\nReviewer note: ${reviewerNotes.trim()}` : "";
   const submissions = `${getSiteUrl()}/submissions`;
+  const isUpcoming =
+    row.launch_week !== null && getLaunchPhase(row.launch_week) === "upcoming";
   const messages = {
     approved: {
-      subject: `${row.name} is live on Launchpad`,
+      subject: isUpcoming
+        ? `${row.name} launches on ${formatLaunchDay(row.launch_week!)}`
+        : `${row.name} is live on Launchpad`,
       text: `Your app was approved: ${getSiteUrl()}/apps/${row.slug}${note}`,
     },
     rejected: {
@@ -42,4 +53,30 @@ export async function emailSubmitterAboutReview(
     },
   };
   await sendEmail({ to: [row.email], ...messages[decision] });
+}
+
+/** Runs the launch jobs and sends the emails they produce. */
+export async function runLaunchJobsAndNotify(): Promise<number> {
+  const emails = await runLaunchJobs();
+  await sendEmails(
+    emails.map(({ to, kind, appName, appSlug, rank }) => {
+      const page = `${getSiteUrl()}/apps/${appSlug}`;
+      const messages = {
+        maker: {
+          subject: `${appName} has launched`,
+          text: `Your launch week has started. Voting is open until Sunday, so share your page and answer the comments.\n\n${page}`,
+        },
+        follower: {
+          subject: `${appName} has launched`,
+          text: `You asked us to tell you when ${appName} launched. Take a look and upvote it if you like it.\n\n${page}\n\nThis is the only email you get about this launch.`,
+        },
+        winner: {
+          subject: `${appName} finished #${rank} this week`,
+          text: `Congratulations. Your winner badge is ready in My apps: ${getSiteUrl()}/submissions`,
+        },
+      };
+      return { to: [to], ...messages[kind] };
+    })
+  );
+  return emails.length;
 }

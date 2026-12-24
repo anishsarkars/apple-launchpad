@@ -3,9 +3,10 @@ import { getLegalDetails } from "@/lib/config";
 
 export function Footer() {
   const links = [
+    { href: "/launches", label: "Launches" },
     { href: "/directory", label: "All apps" },
     { href: "/developers", label: "Developers" },
-    { href: "/submit", label: "List your app" },
+    { href: "/submit", label: "Launch your app" },
     ...(getLegalDetails()
       ? [
           { href: "/terms", label: "Terms" },

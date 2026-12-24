@@ -38,7 +38,7 @@ export function PriceLadder({ offer }: { offer: ListingOffer }) {
         ))}
       </ol>
       <p className="mt-3 text-[13px] text-ink-muted">
-        One payment per app, no subscription. Tax may be added at checkout.
+        One payment per app, no subscription. It covers the launch and the listing. Tax may be added at checkout.
       </p>
     </div>
   );

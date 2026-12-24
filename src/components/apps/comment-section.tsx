@@ -12,6 +12,7 @@ function CommentNode({
   appId,
   viewerId,
   viewerRole,
+  makerId,
   onReplyCreated,
   onDeleted,
   depth = 0,
@@ -20,6 +21,7 @@ function CommentNode({
   appId: string;
   viewerId: string | null;
   viewerRole: UserRole | null;
+  makerId: string | null;
   onReplyCreated: (parentId: string, reply: CommentItem) => void;
   onDeleted: (commentId: string) => void;
   depth?: number;
@@ -102,6 +104,11 @@ function CommentNode({
             <span className="text-xs text-ink-cool">
               @{comment.author.username}
             </span>
+            {comment.userId === makerId && (
+              <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent">
+                Maker
+              </span>
+            )}
             {comment.author.role === "admin" && (
               <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
                 Curator
@@ -183,6 +190,7 @@ function CommentNode({
           appId={appId}
           viewerId={viewerId}
           viewerRole={viewerRole}
+          makerId={makerId}
           onReplyCreated={onReplyCreated}
           onDeleted={onDeleted}
           depth={depth + 1}
@@ -198,12 +206,14 @@ export function CommentSection({
   initialComments,
   viewerId,
   viewerRole,
+  makerId,
 }: {
   appId: string;
   appSlug: string;
   initialComments: CommentItem[];
   viewerId: string | null;
   viewerRole: UserRole | null;
+  makerId: string | null;
 }) {
   const { showToast } = useToast();
   const [comments, setComments] = useState<CommentItem[]>(initialComments);
@@ -263,7 +273,11 @@ export function CommentSection({
             rows={3}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="What do you think of this app?"
+            placeholder={
+              viewerId === makerId
+                ? "Say hello: why did you make this app?"
+                : "What do you think of this app?"
+            }
             className="w-full rounded-2xl border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-accent focus:outline-none"
           />
           <div className="flex justify-end">
@@ -304,6 +318,7 @@ export function CommentSection({
               appId={appId}
               viewerId={viewerId}
               viewerRole={viewerRole}
+              makerId={makerId}
               onReplyCreated={(parentId, reply) =>
                 setComments((prev) => insertReply(prev, parentId, reply))
               }

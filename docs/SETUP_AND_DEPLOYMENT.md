@@ -70,6 +70,13 @@ What happens to an order:
   changes nothing.
 - If someone pays twice for one app, admins get a notification to refund it.
 - Administrators list apps without paying.
+- Launch weeks run from Monday to Sunday, UTC. Makers pick one of the next eight
+  weeks. If you approve an app after its week has begun, it moves to the next one.
+- In the admin panel you can move an approved app into the running week, for
+  example to fill your first launch week.
+- `vercel.json` calls `/api/cron/launches` once a day. It stores final results and
+  tells makers, winners and followers. Launches start on time without it. Set
+  `CRON_SECRET` in Vercel if you want only Vercel to be able to call it.
 
 ## 3. Email with Resend
 

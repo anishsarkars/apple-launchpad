@@ -6,7 +6,18 @@ import {
   getCurrentOffer,
   getHomeDiscoveryData,
   getHomepageConfig,
+  getLaunches,
+  getPastWeeks,
+  getUpcomingLaunches,
 } from "@/lib/db";
+import {
+  addWeeks,
+  formatLaunchDay,
+  formatTimeLeft,
+  formatWeek,
+  getCurrentWeek,
+} from "@/lib/launch";
+import { EmptyWeek, LaunchList, Winners } from "@/components/launches/launch-list";
 import { AppCard } from "@/components/ui/app-card";
 import type { AppSummary } from "@/lib/types";
 
@@ -100,12 +111,6 @@ async function HomeSections() {
 
   return (
     <>
-      {sections.length === 0 && (
-        <div className="mt-16 rounded-2xl bg-faint px-6 py-16 text-center">
-          <p className="text-xl font-semibold">No apps yet</p>
-          <p className="mt-1 text-ink-muted">Yours could be the first.</p>
-        </div>
-      )}
       {sections.map(({ title, href, apps }) => (
         <AppSection
           key={title}
@@ -140,56 +145,146 @@ async function HomeSections() {
   );
 }
 
-async function OfferLine() {
-  await io();
-  const offer = await getCurrentOffer();
+function AsideCard({
+  title,
+  href,
+  children,
+}: {
+  title: string;
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
-    <>
-      Listing costs ${offer.price}
-      {offer.slotsLeft !== null &&
-        `. ${offer.slotsLeft} left before it goes to $${offer.nextPrice}`}
-      .
-    </>
+    <section className="rounded-3xl bg-faint p-6">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
+        <Link
+          href={href}
+          aria-label={`See all: ${title}`}
+          className="text-sm text-accent-text hover:underline"
+        >
+          See all
+        </Link>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+async function LaunchBoard() {
+  await io();
+  const user = await getCurrentUser();
+  const week = getCurrentWeek();
+  const [launches, [lastWeek], upcoming, offer] = await Promise.all([
+    getLaunches(week, user?.id, 15),
+    getPastWeeks(1),
+    getUpcomingLaunches(user?.id, { limit: 4 }),
+    getCurrentOffer(),
+  ]);
+
+  return (
+    <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line pb-3">
+          <h2 className="text-2xl font-semibold tracking-[-0.025em]">
+            Launching this week
+          </h2>
+          <p className="text-[15px] text-ink-muted">
+            {formatWeek(week)} · {formatTimeLeft(week)}
+          </p>
+        </div>
+        {launches.length > 0 ? (
+          <>
+            <LaunchList launches={launches} isAuthenticated={Boolean(user)} />
+            <Link
+              href="/launches"
+              className="mt-5 inline-block text-[15px] text-accent-text hover:underline"
+            >
+              All launches and past weeks
+            </Link>
+          </>
+        ) : (
+          <EmptyWeek
+            title="No launches this week"
+            text={`The next ones go live on ${formatLaunchDay(addWeeks(week, 1))}.`}
+          />
+        )}
+      </section>
+
+      <aside className="space-y-4">
+        <section className="rounded-3xl bg-faint p-6">
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em]">
+            Launch your app
+          </h2>
+          <p className="mt-2 text-3xl font-semibold tracking-[-0.03em]">
+            ${offer.price}
+          </p>
+          <p className="mt-1 text-sm text-ink-muted">
+            {offer.slotsLeft === null
+              ? "One payment. No subscription."
+              : `${offer.slotsLeft} left at this price, then $${offer.nextPrice}.`}
+          </p>
+          <Link
+            href="/submit"
+            className="mt-4 block rounded-full bg-accent py-2 text-center text-[15px] font-medium text-on-accent hover:bg-accent-hover"
+          >
+            Choose a week
+          </Link>
+        </section>
+        {lastWeek && (
+          <AsideCard title="Latest winners" href={`/launches/${lastWeek.week}`}>
+            <Winners past={lastWeek} />
+          </AsideCard>
+        )}
+        {upcoming.length > 0 && (
+          <AsideCard title="Coming up" href="/launches/upcoming">
+            <ul className="space-y-1">
+              {upcoming.map(({ app, week: launchWeek }) => (
+                <li key={app.id}>
+                  <Link
+                    href={`/apps/${app.slug}`}
+                    className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-subtle"
+                  >
+                    <img
+                      src={app.iconUrl}
+                      alt=""
+                      className="h-11 w-11 shrink-0 rounded-[11px] object-cover"
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium">
+                        {app.name}
+                      </span>
+                      <span className="block text-xs text-ink-muted">
+                        {formatLaunchDay(launchWeek)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </AsideCard>
+        )}
+      </aside>
+    </div>
   );
 }
 
 export default function HomePage() {
   return (
     <div className="mx-auto max-w-5xl px-5 sm:px-6">
-      <section className="pt-20 text-center sm:pt-24">
-        <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
-          Great apps for Mac and iOS.
+      <section className="pt-14 text-center sm:pt-20">
+        <h1 className="mx-auto max-w-3xl text-balance text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
+          New Mac and iOS apps, every Monday.
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-balance text-xl text-ink-muted">
-          Discover well-made apps, straight from the people who build them.
-        </p>
-        <div className="mt-8 flex items-center justify-center gap-6 text-[17px]">
-          <Link
-            href="/submit"
-            className="rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent hover:bg-accent-hover"
-          >
-            List your app
-          </Link>
-          <Link href="/directory" className="text-accent-text hover:underline">
-            Browse all
-          </Link>
-        </div>
-        <p className="mt-5 min-h-5 text-sm text-ink-muted">
-          <Suspense>
-            <OfferLine />
-          </Suspense>
+          Upvote the ones you love. The top three win the week.
         </p>
       </section>
 
-      <Suspense
-        fallback={
-          <div className="mt-16 grid gap-x-12 md:grid-cols-2">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="my-4 h-16 rounded-2xl bg-faint" />
-            ))}
-          </div>
-        }
-      >
+      <Suspense fallback={<div className="mt-14 h-[36rem] rounded-3xl bg-faint" />}>
+        <LaunchBoard />
+      </Suspense>
+      <Suspense>
         <HomeSections />
       </Suspense>
     </div>

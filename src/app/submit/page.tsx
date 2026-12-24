@@ -5,13 +5,14 @@ import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getListingPayment } from "@/lib/billing/listing";
 import { getCategories, getCurrentOffer } from "@/lib/db";
+import { getBookableWeeks } from "@/lib/launch";
 import { PriceLadder } from "@/components/billing/price-ladder";
 import { AppSubmissionWizard } from "@/components/submissions/app-submission-wizard";
 import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "List your app",
-  description: "List your Mac or iOS app on Launchpad. Prices start at $9.",
+  title: "Launch your app",
+  description: "Launch your Mac or iOS app on Launchpad. Prices start at $9.",
 };
 
 async function SubmitLoader() {
@@ -25,9 +26,9 @@ async function SubmitLoader() {
         <PriceLadder offer={offer} />
         <ol className="mt-12 grid gap-8 sm:grid-cols-3">
           {[
-            ["Add your app", "Name, icon, screenshots and links. About five minutes."],
-            ["Pay once", "The price is fixed when you check out."],
-            ["Get reviewed", "We check every app, then publish it."],
+            ["Add your app", "Name, icon, screenshots and links. Then choose a launch week."],
+            ["Pay once", "The price goes up as places are sold, so earlier is cheaper."],
+            ["Launch on Monday", "We review it first. Voting runs all week and the top three win a badge."],
           ].map(([title, text]) => (
             <li key={title}>
               <p className="text-[17px] font-semibold">{title}</p>
@@ -70,6 +71,7 @@ async function SubmitLoader() {
         <AppSubmissionWizard
           categories={await getCategories()}
           mode="create"
+          launchWeeks={getBookableWeeks()}
           payment={payment}
         />
       </div>
@@ -81,8 +83,8 @@ export default function SubmitPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
       <PageHeader
-        title="List your app"
-        subtitle="For Mac and iOS apps. The earlier you list, the less you pay."
+        title="Launch your app"
+        subtitle="A full launch week, then a permanent place in the directory. For Mac and iOS."
       />
       <Suspense fallback={<div className="h-64 rounded-2xl bg-faint" />}>
         <SubmitLoader />

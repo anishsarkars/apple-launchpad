@@ -11,7 +11,7 @@ export default function RefundsPage() {
       sections={(owner) => [
         {
           heading: "What you pay for",
-          body: "A one-time fee to review and list one app. It is not a subscription and does not renew.",
+          body: "A one-time fee to review, launch and list one app. It is not a subscription and does not renew.",
         },
         {
           heading: "When we refund",
@@ -19,7 +19,7 @@ export default function RefundsPage() {
         },
         {
           heading: "When we do not",
-          body: "We do not refund the fee once your app has been published, because of the number of views or installs it got, or when a listing was removed for breaking our terms. This does not affect rights you have by law.",
+          body: "We do not refund the fee once your app has launched, because of its rank or the number of views or installs it got, or when a listing was removed for breaking our terms. This does not affect rights you have by law.",
         },
         {
           heading: "How to ask",

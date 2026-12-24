@@ -16,7 +16,7 @@ const DEFAULT_CONFIG: HomepageSectionsConfig = {
   showTrending: false,
   showPopularMac: true,
   showPopularMobile: true,
-  showRecentlyAdded: true,
+  showRecentlyAdded: false,
   showHiddenGems: false,
   showCollections: true,
 };
