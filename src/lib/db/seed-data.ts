@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import type { Db } from "@/lib/db/client";
+import { addWeeks, getCurrentWeek } from "@/lib/launch";
 import { generateOpaqueToken, hashPassword } from "@/lib/auth/crypto";
 
 /** Turns a readable seed id into a stable UUID. */
@@ -15,6 +16,14 @@ export async function seedDemoData(db: Db) {
   const now = new Date().toISOString();
   const daysAgo = (days: number) =>
     new Date(Date.now() - days * 86400 * 1000).toISOString();
+
+  // Demo launches: this week, the two weeks before it, and two still to come.
+  const currentWeek = getCurrentWeek();
+  const launchOffsets: Record<string, number> = {
+    "raycast": -1, "halide-mark-ii": -1, "bear": -1, "craft": -1,
+    "nova": -2, "things-3": -2, "iina": -2,
+    "linearity-curve": 1, "ivory": 2,
+  };
 
   await db.tx(async (tx) => {
     // 1. Seed initial accounts (Admin + Member + Indie Maker)
@@ -172,7 +181,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 1,
         editorialNote: "Editorial pick for macOS speed and keyboard ergonomics.",
         hiddenGem: false,
-        publishedDaysAgo: 18,
         initialVotes: 3,
       },
       {
@@ -196,7 +204,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 2,
         editorialNote: "A benchmark for calm native craft on Mac, iPhone, and iPad.",
         hiddenGem: false,
-        publishedDaysAgo: 25,
         initialVotes: 3,
       },
       {
@@ -220,7 +227,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 12,
         initialVotes: 2,
       },
       {
@@ -244,7 +250,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 3,
         editorialNote: "Native AppKit performance for web and systems developers.",
         hiddenGem: false,
-        publishedDaysAgo: 14,
         initialVotes: 2,
       },
       {
@@ -268,7 +273,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 4,
         editorialNote: "Exemplary gesture-driven photography design for iPhone.",
         hiddenGem: false,
-        publishedDaysAgo: 10,
         initialVotes: 3,
       },
       {
@@ -292,7 +296,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 6,
         initialVotes: 2,
       },
       {
@@ -316,7 +319,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 8,
         initialVotes: 2,
       },
       {
@@ -340,7 +342,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: true,
-        publishedDaysAgo: 5,
         initialVotes: 2,
       },
       {
@@ -364,7 +365,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: true,
-        publishedDaysAgo: 3,
         initialVotes: 2,
       },
       {
@@ -388,7 +388,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 7,
         initialVotes: 1,
       },
       {
@@ -412,7 +411,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 4,
         initialVotes: 2,
       },
       {
@@ -436,7 +434,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: true,
-        publishedDaysAgo: 2,
         initialVotes: 1,
       },
       {
@@ -460,7 +457,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: false,
-        publishedDaysAgo: 1,
         initialVotes: 1,
       },
       {
@@ -484,7 +480,6 @@ export async function seedDemoData(db: Db) {
         featuredOrder: 0,
         editorialNote: "",
         hiddenGem: true,
-        publishedDaysAgo: 1,
         initialVotes: 2,
       },
     ];
@@ -496,8 +491,8 @@ export async function seedDemoData(db: Db) {
         category_id, developer_id, submitted_by, pricing_model, price_display,
         is_price_verified, website_url, app_store_url, mac_app_store_url,
         version, last_verified_at, status, is_hidden_gem, is_demo,
-        upvote_count, bookmark_count, comment_count, published_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, false, ?, ?, ?, ?, NULL, 'approved', ?, true, 0, 0, 0, ?, ?, ?)
+        upvote_count, bookmark_count, comment_count, published_at, created_at, updated_at, launch_week, launch_announced
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, false, ?, ?, ?, ?, NULL, 'approved', ?, true, 0, 0, 0, ?, ?, ?, ?, true)
     `, params);
     const insertPlatform = (...params: unknown[]) =>
       tx.run(`INSERT INTO app_platforms (app_id, platform) VALUES (?, ?)`, params);
@@ -517,7 +512,9 @@ export async function seedDemoData(db: Db) {
 
     for (const a of demoApps) {
       const catId = categoryIdBySlug.get(a.categorySlug)!;
-      const pubAt = daysAgo(a.publishedDaysAgo);
+      const launchOffset = launchOffsets[a.slug] ?? 0;
+      const week = addWeeks(currentWeek, launchOffset);
+      const pubAt = `${week}T00:00:00Z`;
       const iconUrl = `/seed/${a.slug}-icon.svg`;
       const screenshots = JSON.stringify([`/seed/${a.slug}-preview.svg`]);
 
@@ -540,8 +537,9 @@ export async function seedDemoData(db: Db) {
         a.version,
         a.hiddenGem,
         pubAt,
-        pubAt,
-        now
+        daysAgo(21),
+        now,
+        week
       );
 
       for (const p of a.platforms) {
@@ -563,13 +561,14 @@ export async function seedDemoData(db: Db) {
       }
 
       // Real votes stored in votes table so counts match database rows 1:1
-      const voteCount = Math.min(a.initialVotes, voterIds.length);
+      const voteCount =
+        launchOffset > 0 ? 0 : Math.min(a.initialVotes, voterIds.length);
       for (let i = 0; i < voteCount; i++) {
         await insertVote(
           uid(`vote-${a.slug}-${i}`),
           voterIds[i],
           a.id,
-          daysAgo(Math.max(0, Math.min(5, a.publishedDaysAgo)))
+          pubAt
         );
       }
       await tx.run("UPDATE apps SET upvote_count = ? WHERE id = ?", [voteCount,

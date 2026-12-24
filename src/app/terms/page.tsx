@@ -11,7 +11,7 @@ export default function TermsPage() {
       sections={(owner) => [
         {
           heading: "The service",
-          body: `Launchpad is a directory of Mac and iOS apps, run by ${owner.name}. It is not affiliated with Apple Inc. By creating an account you agree to these terms.`,
+          body: `Launchpad is a weekly launch board and directory of Mac and iOS apps, run by ${owner.name}. It is not affiliated with Apple Inc. By creating an account you agree to these terms.`,
         },
         {
           heading: "Your account",
@@ -27,7 +27,7 @@ export default function TermsPage() {
         },
         {
           heading: "Payment",
-          body: "Listing an app costs a one-time fee, shown before you pay. The price goes up as listings are sold, and the price at checkout is the one you pay. The fee covers the review and, if we approve the app, its listing. It does not guarantee approval, views or installs. If we ask for changes, you can resubmit the same app without paying again. Dodo Payments processes payments. See the refund policy for refunds.",
+          body: "Listing an app costs a one-time fee, shown before you pay. The price goes up as listings are sold, and the price at checkout is the one you pay. The fee covers the review and, if we approve the app, one launch week and its listing. It does not guarantee approval, a launch date, a rank, views or installs. If we ask for changes, you can resubmit the same app without paying again. Dodo Payments processes payments. See the refund policy for refunds.",
         },
         {
           heading: "Third-party apps",

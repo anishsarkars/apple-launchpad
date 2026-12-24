@@ -28,6 +28,11 @@
   --line-strong: #dcdce1;
   --line-bold: #d2d2d7;
   --line-hover: #b8b8bf;
+  /* Places one to three of a launch week; the same in both themes. */
+  --gold: #f5c542;
+  --silver: #c9ccd3;
+  --bronze: #dc9a63;
+  --on-medal: #1d1d1f;
 }
 
 [data-theme="dark"] {
@@ -76,6 +81,10 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+  --color-on-medal: var(--on-medal);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
   --color-line-strong: var(--line-strong);

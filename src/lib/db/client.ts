@@ -23,6 +23,8 @@ export interface Db {
 
 const TIMESTAMPTZ = 1184;
 const INT8 = 20;
+const DATE = 1082;
+const keepText = (value: string) => value;
 const toIso = (value: string) => new Date(value).toISOString();
 
 function numberPlaceholders(sql: string): string {
@@ -77,6 +79,7 @@ function createPool(): Pool {
       getTypeParser: ((oid: number, format?: "text" | "binary") => {
         if (oid === TIMESTAMPTZ) return toIso;
         if (oid === INT8) return Number;
+        if (oid === DATE) return keepText;
         return pgTypes.getTypeParser(oid, format as "text");
       }) as typeof pgTypes.getTypeParser,
     },
@@ -119,7 +122,7 @@ function connectPool(): Db {
 function embeddedQuery(client: Pick<PGlite, "query">): QueryFn {
   return async (sql, params) => {
     const result = await client.query(sql, params, {
-      parsers: { [TIMESTAMPTZ]: toIso, [INT8]: Number },
+      parsers: { [TIMESTAMPTZ]: toIso, [INT8]: Number, [DATE]: keepText },
     });
     return { rows: result.rows, changes: result.affectedRows ?? 0 };
   };

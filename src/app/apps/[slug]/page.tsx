@@ -3,22 +3,32 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Trophy } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   canUserEditApp,
   getAppBySlug,
   getCollections,
   getCommentsForApp,
+  getLaunchResult,
   getRelatedApps,
+  getUpcomingLaunches,
 } from "@/lib/db";
 import {
+  cn,
   formatRelativeDate,
   getExternalDomain,
   getPlatformNames,
   getSiteUrl,
   PRICING_LABELS,
 } from "@/lib/utils";
+import {
+  formatLaunchDay,
+  formatTimeLeft,
+  formatWeek,
+  getLaunchPhase,
+} from "@/lib/launch";
+import { NotifyButton } from "@/components/launches/notify-button";
 import { AppCard } from "@/components/ui/app-card";
 import { MediaGallery } from "@/components/apps/media-gallery";
 import { AppInteractions } from "@/components/apps/app-interactions";
@@ -76,6 +86,17 @@ async function AppDetailLoader({
     url: `${getSiteUrl()}/apps/${app.slug}`,
   };
 
+  const phase =
+    app.status === "approved" && app.launchWeek
+      ? getLaunchPhase(app.launchWeek)
+      : null;
+  const [upcoming] =
+    phase === "upcoming"
+      ? await getUpcomingLaunches(user?.id, { appId: app.id })
+      : [];
+  const result =
+    phase === "live" || phase === "closed" ? await getLaunchResult(app.id) : null;
+
   const storeUrl = app.macAppStoreUrl || app.appStoreUrl;
   const facts: Array<[string, React.ReactNode]> = [
     ["Platform", getPlatformNames(app.platforms).join(", ")],
@@ -91,7 +112,14 @@ async function AppDetailLoader({
       </Link>,
     ],
     ...(app.version ? [["Version", app.version] as [string, string]] : []),
-    ["Listed", formatRelativeDate(app.publishedAt || app.createdAt)],
+    ...(upcoming
+      ? []
+      : [
+          ["Launched", formatRelativeDate(app.publishedAt || app.createdAt)] as [
+            string,
+            string,
+          ],
+        ]),
     [
       "Website",
       <a
@@ -118,6 +146,35 @@ async function AppDetailLoader({
           Only you and administrators can see this page. The app is not published
           yet.
         </p>
+      )}
+
+      {upcoming && (
+        <p className="mb-8 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+          <span className="font-semibold">
+            Launches {formatLaunchDay(upcoming.week)}.
+          </span>{" "}
+          <span className="text-ink-muted">Voting and comments open then.</span>
+        </p>
+      )}
+      {result && app.launchWeek && (
+        <Link
+          href={phase === "live" ? "/launches" : `/launches/${app.launchWeek}`}
+          className="mb-8 flex flex-wrap items-center gap-x-2 rounded-2xl bg-faint px-5 py-4 text-[15px] hover:bg-subtle"
+        >
+          {result.votes > 0 && result.rank <= 3 && (
+            <Trophy className="h-4 w-4" strokeWidth={2} aria-hidden />
+          )}
+          <span className="font-semibold">
+            {phase === "live"
+              ? `#${result.rank} this week`
+              : `#${result.rank} of ${result.total} in its launch week`}
+          </span>
+          <span className="text-ink-muted">
+            {phase === "live"
+              ? formatTimeLeft(app.launchWeek)
+              : formatWeek(app.launchWeek)}
+          </span>
+        </Link>
       )}
 
       <header className="flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -150,10 +207,25 @@ async function AppDetailLoader({
           href={storeUrl || app.websiteUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center rounded-full bg-accent px-6 text-[15px] font-medium text-on-accent hover:bg-accent-hover"
+          className={cn(
+            "inline-flex h-10 items-center rounded-full px-6 text-[15px] font-medium",
+            upcoming
+              ? "bg-subtle hover:bg-skeleton"
+              : "bg-accent text-on-accent hover:bg-accent-hover"
+          )}
         >
           {storeUrl ? "Get on the App Store" : "Visit website"}
         </a>
+        {upcoming ? (
+          <NotifyButton
+            appId={app.id}
+            appSlug={app.slug}
+            appName={app.name}
+            initialFollowing={upcoming.isFollowing}
+            isAuthenticated={Boolean(user)}
+            size="lg"
+          />
+        ) : (
         <AppInteractions
           appId={app.id}
           appSlug={app.slug}
@@ -164,6 +236,7 @@ async function AppDetailLoader({
           isAuthenticated={Boolean(user)}
           userCollections={userCollections}
         />
+        )}
         {canEdit && (
           <Link
             href={`/apps/${app.slug}/edit`}
@@ -209,13 +282,16 @@ async function AppDetailLoader({
             )}
           </section>
 
+          {!upcoming && (
           <CommentSection
             appId={app.id}
             appSlug={app.slug}
             initialComments={comments}
             viewerId={user?.id ?? null}
             viewerRole={user?.role ?? null}
+            makerId={app.isDemo ? null : app.submittedBy}
           />
+          )}
         </div>
 
         <aside>

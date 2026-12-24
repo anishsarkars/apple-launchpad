@@ -12,10 +12,11 @@ import type {
 import { getPlatformNames, PRICING_LABELS } from "@/lib/utils";
 import { shrinkImage } from "@/lib/images";
 import { PayButton } from "@/components/billing/checkout";
+import { formatLaunchDay } from "@/lib/launch";
 import type { ListingPayment } from "@/lib/billing/listing";
 import { useToast } from "@/components/ui/toast-provider";
 
-const STEPS = ["About", "Platform and price", "Images and links", "Review"];
+const STEPS = ["About", "Platform and price", "Images and links", "Launch"];
 
 const PLATFORM_OPTIONS = [
   { label: "Mac", stored: ["macos"], added: "macos" },
@@ -31,11 +32,14 @@ export function AppSubmissionWizard({
   mode = "create",
   existingApp,
   payment,
+  launchWeeks = [],
 }: {
   categories: Category[];
   mode?: "create" | "edit";
   existingApp?: AppDetail;
   payment: ListingPayment;
+  /** The weeks to choose from when creating; My apps changes it later. */
+  launchWeeks?: string[];
 }) {
   const { showToast } = useToast();
   // Drafts and rejected apps still have to go (back) to review.
@@ -87,6 +91,7 @@ export function AppSubmissionWizard({
     existingApp?.developerFull.websiteUrl ?? ""
   );
   const [submissionNotes, setSubmissionNotes] = useState("");
+  const [launchWeek, setLaunchWeek] = useState(launchWeeks[0] ?? "");
 
   const [uploadingIcon, setUploadingIcon] = useState(false);
   const [uploadingShot, setUploadingShot] = useState(false);
@@ -243,6 +248,7 @@ export function AppSubmissionWizard({
           version,
           tags: parsedTags,
           submissionNotes,
+          ...(launchWeek && { launchWeek }),
           ...(canSubmit && { submitMode }),
         }),
       });
@@ -294,7 +300,7 @@ export function AppSubmissionWizard({
                 ? "Payments open soon. Until then it waits as a draft in My apps."
                 : isDraft
                   ? "Finish it any time in My apps."
-                  : "We will let you know as soon as it is published."}
+                  : "We will let you know when it is approved. You can change the launch week in My apps."}
         </p>
         <div className="mt-6 flex flex-wrap items-start justify-center gap-x-6 gap-y-3">
           {mustPay && <PayButton appId={submittedApp.id} price={payment.price} />}
@@ -697,6 +703,34 @@ export function AppSubmissionWizard({
                 </p>
               </div>
             </div>
+
+            {launchWeeks.length > 0 && (
+              <div>
+                <label
+                  htmlFor="launch-week"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-soft"
+                >
+                  Launch day
+                </label>
+                <select
+                  id="launch-week"
+                  suppressHydrationWarning
+                  value={launchWeek}
+                  onChange={(e) => setLaunchWeek(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                >
+                  {launchWeeks.map((week) => (
+                    <option key={week} value={week}>
+                      {formatLaunchDay(week)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-[13px] text-ink-muted">
+                  Voting runs from Monday to Sunday (UTC). If the review is not
+                  done in time, you launch the Monday after.
+                </p>
+              </div>
+            )}
 
             {mode === "create" && (
               <div>

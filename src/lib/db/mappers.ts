@@ -90,9 +90,17 @@ export async function hydrateAppSummaries(
       hasBookmarked: bookmarkedSet.has(id),
       publishedAt: r.published_at ? String(r.published_at) : null,
       createdAt: String(r.created_at),
+      launchWeek: r.launch_week ? String(r.launch_week) : null,
     };
   });
 }
+
+/**
+ * Approved, and launched if it has a launch week. Upcoming apps have a page and
+ * a place on the launch schedule, but are not in the directory yet.
+ */
+export const LISTED =
+  "(a.status = 'approved' AND (a.launch_week IS NULL OR a.launch_week <= (now() AT TIME ZONE 'utc')::date))";
 
 export const BASE_APP_SELECT = `
   SELECT

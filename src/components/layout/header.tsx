@@ -11,6 +11,7 @@ import type { NotificationItem, UserProfile } from "@/lib/types";
 import { cn, formatRelativeDate } from "@/lib/utils";
 
 const NAV = [
+  { href: "/launches", label: "Launches" },
   { href: "/directory?platform=macos", label: "Mac" },
   { href: "/directory?platform=ios", label: "iOS" },
   { href: "/categories", label: "Categories" },
@@ -56,6 +57,7 @@ export function Header({
 
   function isActive(href: string) {
     const [path, query] = href.split("?");
+    if (path === "/launches") return pathname.startsWith(path);
     if (pathname !== path) return false;
     return !query || searchParams.get("platform") === query.split("=")[1];
   }
@@ -222,7 +224,7 @@ export function Header({
               onClick={close}
               className="ml-1 hidden whitespace-nowrap rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover sm:block"
             >
-              List your app
+              Launch your app
             </Link>
             <button
               type="button"
@@ -258,7 +260,7 @@ export function Header({
               onClick={close}
               className={cn(MENU_ITEM, "text-accent-text sm:hidden")}
             >
-              List your app
+              Launch your app
             </Link>
             <div className="my-2 border-t border-line" />
             {accountLinks || (

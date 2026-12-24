@@ -115,6 +115,8 @@ export interface AppSummary {
   hasBookmarked?: boolean;
   publishedAt: string | null;
   createdAt: string;
+  /** Monday of its launch week. Null for apps listed without a launch. */
+  launchWeek: string | null;
 }
 
 export interface AppDetail extends AppSummary {

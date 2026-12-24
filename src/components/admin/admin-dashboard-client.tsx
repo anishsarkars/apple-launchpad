@@ -21,6 +21,13 @@ import type {
   UserProfile,
 } from "@/lib/types";
 import type { HomepageSectionsConfig } from "@/lib/db";
+import {
+  getBookableWeeks,
+  getCurrentWeek,
+  getLaunchPhase,
+  getPlannedWeek,
+} from "@/lib/launch";
+import { WeekSelect } from "@/components/launches/week-select";
 import { formatRelativeDate } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast-provider";
 
@@ -500,6 +507,19 @@ export function AdminDashboardClient({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {(!app.launchWeek || getLaunchPhase(app.launchWeek) === "upcoming") &&
+                    (!app.publishedAt || new Date(app.publishedAt) > new Date()) && (
+                      <WeekSelect
+                        key={getPlannedWeek(app.launchWeek)}
+                        appId={app.id}
+                        appName={app.name}
+                        value={getPlannedWeek(app.launchWeek)}
+                        weeks={[
+                          ...(app.status === "approved" ? [getCurrentWeek()] : []),
+                          ...getBookableWeeks(),
+                        ]}
+                      />
+                    )}
                   {app.status !== "approved" && (
                     <button
                       suppressHydrationWarning
