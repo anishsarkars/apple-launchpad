@@ -114,11 +114,11 @@ export function CollectionDetailClient({
 
   return (
     <div className="space-y-8">
-      <div className="rounded-3xl border border-[#DDDDDD] bg-white p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+      <div className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280]">
-              <span className="inline-flex items-center gap-1 font-medium text-[#18181B]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-cool">
+              <span className="inline-flex items-center gap-1 font-medium text-ink-soft">
                 {collection.isPublic ? (
                   <>
                     <Globe className="h-3.5 w-3.5" />
@@ -134,7 +134,7 @@ export function CollectionDetailClient({
               <span>·</span>
               <Link
                 href={`/u/${collection.owner.username}`}
-                className="hover:text-[#18181B] hover:underline"
+                className="hover:text-ink-soft hover:underline"
               >
                 by {collection.owner.fullName} (@{collection.owner.username})
               </Link>
@@ -142,11 +142,11 @@ export function CollectionDetailClient({
               <span className="tabular-nums">{apps.length} apps</span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-[#18181B] sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-ink-soft sm:text-3xl">
               {collection.title}
             </h1>
             {collection.description && (
-              <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
+              <p className="mt-2 text-[15px] leading-relaxed text-ink-cool">
                 {collection.description}
               </p>
             )}
@@ -158,7 +158,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="button"
                 onClick={handleShare}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -170,7 +170,7 @@ export function CollectionDetailClient({
                   suppressHydrationWarning
                   type="button"
                   onClick={() => setEditing(!editing)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit
@@ -179,7 +179,7 @@ export function CollectionDetailClient({
                   suppressHydrationWarning
                   type="button"
                   onClick={handleDeleteCollection}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 dark:border-red-900 bg-surface px-4 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
@@ -192,11 +192,11 @@ export function CollectionDetailClient({
         {editing && canEdit && (
           <form
             onSubmit={handleSaveMeta}
-            className="mt-6 border-t border-[#ECEEF2] pt-5 space-y-4"
+            className="mt-6 border-t border-line-soft pt-5 space-y-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#18181B] mb-1">
+                <label className="block text-xs font-semibold text-ink-soft mb-1">
                   Title
                 </label>
                 <input
@@ -205,18 +205,18 @@ export function CollectionDetailClient({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#18181B] mb-1">
+                <label className="block text-xs font-semibold text-ink-soft mb-1">
                   Visibility
                 </label>
                 <select
                   suppressHydrationWarning
                   value={isPublic ? "public" : "private"}
                   onChange={(e) => setIsPublic(e.target.value === "public")}
-                  className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
                 >
                   <option value="public">Public</option>
                   <option value="private">Private</option>
@@ -224,7 +224,7 @@ export function CollectionDetailClient({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              <label className="block text-xs font-semibold text-ink-soft mb-1">
                 Description
               </label>
               <textarea
@@ -232,7 +232,7 @@ export function CollectionDetailClient({
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-[#DDDDDD] bg-white p-3 text-sm"
+                className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -240,7 +240,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setEditing(false)}
-                className="inline-flex items-center gap-1 rounded-full border border-[#DDDDDD] px-4 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1 rounded-full border border-line-bold px-4 py-1.5 text-xs font-semibold"
               >
                 <X className="h-3.5 w-3.5" />
                 Cancel
@@ -249,7 +249,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1 rounded-full bg-[#18181B] text-white hover:bg-[#27272A] px-4 py-1.5 text-xs font-bold"
+                className="inline-flex items-center gap-1 rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-4 py-1.5 text-xs font-bold"
               >
                 <Check className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save changes"}
@@ -259,13 +259,13 @@ export function CollectionDetailClient({
         )}
 
         {canEdit && addableApps.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[#ECEEF2] pt-5">
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line-soft pt-5">
             <select
               suppressHydrationWarning
               value={selectedAppId}
               onChange={(e) => setSelectedAppId(e.target.value)}
               aria-label="Choose an app to add"
-              className="h-10 flex-1 min-w-[200px] rounded-full border border-[#DDDDDD] bg-[#F7F7F7] px-4 text-xs text-[#18181B]"
+              className="h-10 flex-1 min-w-[200px] rounded-full border border-line-bold bg-shell px-4 text-xs text-ink-soft"
             >
               <option value="">Add an application to this collection…</option>
               {addableApps.map((a) => (
@@ -279,7 +279,7 @@ export function CollectionDetailClient({
               type="button"
               disabled={!selectedAppId}
               onClick={handleAddApp}
-              className="inline-flex h-10 items-center gap-1 rounded-full bg-[#18181B] px-4 text-xs font-semibold text-white disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-1 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
               Add app
@@ -289,7 +289,7 @@ export function CollectionDetailClient({
       </div>
 
       {apps.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DDDDDD] bg-[#F7F7F7] p-12 text-center text-sm text-[#6B7280]">
+        <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
           No applications in this collection yet.
         </div>
       ) : (
@@ -303,7 +303,7 @@ export function CollectionDetailClient({
                   type="button"
                   onClick={() => handleRemoveApp(app.id)}
                   title={`Remove ${app.name} from collection`}
-                  className="mt-2 text-xs font-medium text-[#6B7280] hover:text-red-600"
+                  className="mt-2 text-xs font-medium text-ink-cool hover:text-red-600 dark:hover:text-red-400"
                 >
                   Remove from collection
                 </button>

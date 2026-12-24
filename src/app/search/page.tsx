@@ -52,17 +52,17 @@ export default function SearchPage({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-[#18181B]">
+        <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
           Search Launchpad
         </h1>
-        <p className="mt-1.5 text-sm text-[#6B7280]">
+        <p className="mt-1.5 text-sm text-ink-cool">
           Search across app names, descriptions, developers, categories, and tags.
         </p>
       </div>
 
       <Suspense
         fallback={
-          <div className="h-48 rounded-2xl border border-[#ECEEF2] bg-[#F7F7F7]" />
+          <div className="h-48 rounded-2xl border border-line-soft bg-shell" />
         }
       >
         <SearchResultsLoader searchParams={searchParams} />

@@ -1,39 +1,95 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Surfaces, ink (text and solid buttons) and lines. on-ink is text on a solid ink fill. */
 :root {
-  --bg-shell: #f7f7f7;
-  --bg-canvas: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --ink-primary: #111111;
-  --ink-secondary: #71717a;
+  color-scheme: light;
+  --shell: #f7f7f7;
+  --surface: #ffffff;
+  --faint: #fafafa;
+  --subtle: #f4f4f5;
+  --hover: #f7f7f7;
+  --skeleton: #ebebeb;
+  --skeleton-soft: #efefef;
+  --ink: #111111;
+  --ink-soft: #18181b;
+  --ink-hover: #27272a;
+  --ink-dim: #52525b;
+  --ink-muted: #71717a;
+  --ink-cool: #6b7280;
+  --ink-faint: #a1a1aa;
+  --ink-ghost: #b0b0b0;
+  --on-ink: #ffffff;
+  --line: #ebebeb;
+  --line-soft: #eceef2;
+  --line-strong: #e4e4e7;
+  --line-bold: #dddddd;
+  --line-hover: #d4d4d8;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --shell: #0c0c0e;
+  --surface: #18181b;
+  --faint: #1f1f23;
+  --subtle: #27272a;
+  --hover: #232327;
+  --skeleton: #27272a;
+  --skeleton-soft: #222225;
+  --ink: #fafafa;
+  --ink-soft: #f4f4f5;
+  --ink-hover: #d4d4d8;
+  --ink-dim: #c4c4cc;
   --ink-muted: #a1a1aa;
-  --border-hairline: #ebebeb;
-  --border-strong: #e4e4e7;
-  --accent: #111111;
+  --ink-cool: #a1a1aa;
+  --ink-faint: #8b8b95;
+  --ink-ghost: #6b6b75;
+  --on-ink: #111111;
+  --line: #29292d;
+  --line-soft: #29292d;
+  --line-strong: #303036;
+  --line-bold: #3a3a41;
+  --line-hover: #52525b;
 }
 
 @theme inline {
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--ink-primary);
-  --color-surface: var(--bg-canvas);
-  --color-subtle: var(--bg-subtle);
-  --color-muted: var(--ink-secondary);
-  --color-border: var(--border-hairline);
-  --color-accent: var(--accent);
+  --color-shell: var(--shell);
+  --color-surface: var(--surface);
+  --color-faint: var(--faint);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-soft: var(--skeleton-soft);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-cool: var(--ink-cool);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-ghost: var(--ink-ghost);
+  --color-on-ink: var(--on-ink);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-line-bold: var(--line-bold);
+  --color-line-hover: var(--line-hover);
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
-  background-color: var(--bg-shell);
-  color: var(--ink-primary);
+  background-color: var(--shell);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-body {
-  background-color: var(--bg-shell);
-  color: var(--ink-primary);
+/* "html body" outranks the OS-based body colors in Next's built-in 404 page. */
+html body {
+  background-color: var(--shell);
+  color: var(--ink);
   font-family: var(--font-sans);
 }
 
@@ -50,6 +106,6 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid #111111;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

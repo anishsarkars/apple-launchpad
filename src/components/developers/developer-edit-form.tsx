@@ -51,7 +51,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
         suppressHydrationWarning
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
       >
         <Edit3 className="h-3.5 w-3.5" />
         Edit developer profile
@@ -60,11 +60,11 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
       {open && (
         <form
           onSubmit={handleSubmit}
-          className="mt-4 rounded-2xl border border-[#ECEEF2] bg-[#F7F7F7] p-5 space-y-3"
+          className="mt-4 rounded-2xl border border-line-soft bg-shell p-5 space-y-3"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              <label className="block text-xs font-semibold text-ink-soft mb-1">
                 Name
               </label>
               <input
@@ -73,11 +73,11 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              <label className="block text-xs font-semibold text-ink-soft mb-1">
                 Website URL
               </label>
               <input
@@ -85,12 +85,12 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+            <label className="block text-xs font-semibold text-ink-soft mb-1">
               Description
             </label>
             <textarea
@@ -98,12 +98,12 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[#DDDDDD] bg-white p-3 text-sm"
+              className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              <label className="block text-xs font-semibold text-ink-soft mb-1">
                 X / Twitter URL
               </label>
               <input
@@ -111,11 +111,11 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={twitterUrl}
                 onChange={(e) => setTwitterUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              <label className="block text-xs font-semibold text-ink-soft mb-1">
                 GitHub URL
               </label>
               <input
@@ -123,7 +123,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
           </div>
@@ -132,7 +132,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               suppressHydrationWarning
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full border border-[#DDDDDD] bg-white px-4 py-1.5 text-xs font-semibold"
+              className="rounded-full border border-line-bold bg-surface px-4 py-1.5 text-xs font-semibold"
             >
               Cancel
             </button>
@@ -140,7 +140,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               suppressHydrationWarning
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#18181B] text-white hover:bg-[#27272A] px-5 py-1.5 text-xs font-bold"
+              className="rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-5 py-1.5 text-xs font-bold"
             >
               {saving ? "Saving..." : "Save"}
             </button>

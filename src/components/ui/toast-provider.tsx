@@ -39,15 +39,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#DDDDDD] bg-white px-4 py-3 text-sm font-medium text-[#18181B] shadow-[0_8px_28px_rgba(0,0,0,0.12)]"
+            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-line-bold bg-surface px-4 py-3 text-sm font-medium text-ink-soft shadow-[0_8px_28px_rgba(0,0,0,0.12)]"
           >
             {t.variant === "success" && (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] text-[#18181B]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-subtle text-ink-soft">
                 <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
               </span>
             )}
             {t.variant === "error" && (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400">
                 <AlertCircle className="h-3.5 w-3.5" />
               </span>
             )}
@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onClick={() =>
                 setToasts((prev) => prev.filter((item) => item.id !== t.id))
               }
-              className="ml-1 text-[#6B7280] hover:text-[#18181B]"
+              className="ml-1 text-ink-cool hover:text-ink-soft"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
