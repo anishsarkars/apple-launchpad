@@ -38,9 +38,9 @@ export function ResetPasswordForm({ useSupabase }: { useSupabase: boolean }) {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold text-ink-soft">
+    <div className="mx-auto max-w-sm px-5 py-20">
+      <div>
+        <h1 className="text-2xl font-semibold text-ink-soft">
           Choose a new password
         </h1>
         {!useSupabase && !token ? (
@@ -61,7 +61,7 @@ export function ResetPasswordForm({ useSupabase }: { useSupabase: boolean }) {
             <div>
               <label
                 htmlFor="new-password"
-                className="block text-xs font-semibold text-ink-soft mb-1.5"
+                className="block text-[13px] font-medium text-ink-soft mb-1.5"
               >
                 New password (min 8 characters)
               </label>
@@ -81,7 +81,7 @@ export function ResetPasswordForm({ useSupabase }: { useSupabase: boolean }) {
               suppressHydrationWarning
               type="submit"
               disabled={loading}
-              className="h-12 w-full rounded-xl bg-ink-soft text-on-ink hover:bg-ink-hover text-sm font-bold"
+              className="h-11 w-full rounded-full bg-accent text-on-accent hover:bg-accent-hover text-sm font-semibold"
             >
               {loading ? "Updating..." : "Update password"}
             </button>

@@ -1,32 +1,60 @@
 import "server-only";
 import { getDb } from "@/lib/db/client";
+import { notifyAdminsOfSubmission } from "@/lib/db/apps-repo";
+import { getListingOffer, type ListingOffer } from "@/lib/pricing";
 import { isUuid } from "@/lib/utils";
 
 export interface OrderRecord {
   id: string;
-  plan: string;
-  status: "pending" | "paid" | "failed" | "refunded";
-  createdAt: string;
+  status: "pending" | "paid" | "failed" | "refunded" | "duplicate";
+  listPrice: number;
+}
+
+/** The price rises with the number of paid listings. A refund frees its slot. */
+export async function getCurrentOffer(): Promise<ListingOffer> {
+  const db = await getDb();
+  const row = await db.get<{ sold: number }>(
+    "SELECT COUNT(*) AS sold FROM orders WHERE status = 'paid'"
+  );
+  return getListingOffer(row!.sold);
+}
+
+export async function isAppPaid(appId: string): Promise<boolean> {
+  const db = await getDb();
+  return Boolean(
+    await db.get("SELECT 1 FROM orders WHERE app_id = ? AND status = 'paid'", [
+      appId,
+    ])
+  );
+}
+
+/** Checked before taking money for an app that would be refused anyway. */
+export async function isWebsiteAlreadyListed(
+  appId: string,
+  websiteUrl: string
+): Promise<boolean> {
+  const db = await getDb();
+  return Boolean(
+    await db.get(
+      `SELECT 1 FROM apps
+       WHERE id <> ? AND status IN ('pending', 'approved')
+         AND lower(rtrim(website_url, '/')) = lower(rtrim(?, '/'))`,
+      [appId, websiteUrl]
+    )
+  );
 }
 
 export async function createOrder(input: {
   userId: string;
   appId: string;
-  plan: string;
   productId: string;
-  durationDays: number;
+  listPrice: number;
 }): Promise<string> {
   const db = await getDb();
   const row = await db.get<{ id: string }>(
-    `INSERT INTO orders (user_id, app_id, plan, product_id, duration_days)
-     VALUES (?, ?, ?, ?, ?) RETURNING id`,
-    [
-      input.userId,
-      input.appId,
-      input.plan,
-      input.productId,
-      input.durationDays,
-    ]
+    `INSERT INTO orders (user_id, app_id, product_id, list_price)
+     VALUES (?, ?, ?, ?) RETURNING id`,
+    [input.userId, input.appId, input.productId, input.listPrice]
   );
   return row!.id;
 }
@@ -47,35 +75,24 @@ export async function getOrder(
   const db = await getDb();
   const row = await db.get<{
     id: string;
-    plan: string;
     status: OrderRecord["status"];
-    created_at: string;
-  }>(
-    "SELECT id, plan, status, created_at FROM orders WHERE id = ? AND user_id = ?",
-    [orderId, userId]
-  );
+    list_price: number;
+  }>("SELECT id, status, list_price FROM orders WHERE id = ? AND user_id = ?", [
+    orderId,
+    userId,
+  ]);
   return row
-    ? {
-        id: row.id,
-        plan: row.plan,
-        status: row.status,
-        createdAt: row.created_at,
-      }
+    ? { id: row.id, status: row.status, listPrice: row.list_price }
     : null;
 }
 
-export async function getPromotionEnd(appId: string): Promise<string | null> {
-  const db = await getDb();
-  const row = await db.get<{ ends_at: string | null }>(
-    "SELECT max(ends_at) AS ends_at FROM promotions WHERE app_id = ? AND ends_at > now()",
-    [appId]
-  );
-  return row?.ends_at ?? null;
-}
+type FulfilResult =
+  | { outcome: "submitted"; appName: string; userId: string | null }
+  | { outcome: "already_handled" | "unknown_order" | "duplicate" };
 
 /**
- * Marks an order paid and starts its promotion. Dodo can deliver a webhook more
- * than once; only the first delivery changes anything.
+ * Marks an order paid and sends its app to review. Dodo can deliver a webhook
+ * more than once; only the first delivery changes anything.
  */
 export async function fulfilOrder(input: {
   orderId: string;
@@ -83,63 +100,89 @@ export async function fulfilOrder(input: {
   productIds: string[];
   amount: number;
   currency: string;
-}): Promise<"fulfilled" | "already_handled" | "unknown_order"> {
-  if (!isUuid(input.orderId)) return "unknown_order";
+}): Promise<FulfilResult> {
+  if (!isUuid(input.orderId)) return { outcome: "unknown_order" };
   const db = await getDb();
-  return db.tx(async (tx) => {
+  return db.tx(async (tx): Promise<FulfilResult> => {
     const order = await tx.get<{
       app_id: string | null;
       user_id: string | null;
       product_id: string;
-      duration_days: number;
       status: OrderRecord["status"];
     }>(
-      `SELECT app_id, user_id, product_id, duration_days, status
-       FROM orders WHERE id = ? FOR UPDATE`,
+      "SELECT app_id, user_id, product_id, status FROM orders WHERE id = ? FOR UPDATE",
       [input.orderId]
     );
     if (!order || !input.productIds.includes(order.product_id)) {
-      return "unknown_order";
+      return { outcome: "unknown_order" };
     }
-    if (order.status === "paid" || order.status === "refunded") {
-      return "already_handled";
+    if (order.status !== "pending" && order.status !== "failed") {
+      return { outcome: "already_handled" };
     }
 
-    await tx.run(
-      `UPDATE orders SET status = 'paid', payment_id = ?, amount = ?, currency = ?, paid_at = now()
-       WHERE id = ?`,
-      [input.paymentId, input.amount, input.currency, input.orderId]
-    );
-    if (!order.app_id) return "fulfilled";
-
-    // Lock the app so two payments at once queue up instead of overlapping.
-    const app = await tx.get<{ name: string; slug: string }>(
-      "SELECT name, slug FROM apps WHERE id = ? FOR UPDATE",
+    // Lock the app so two payments for it at once cannot both count.
+    const app = order.app_id
+      ? await tx.get<{ name: string; status: string }>(
+          "SELECT name, status FROM apps WHERE id = ? FOR UPDATE",
+          [order.app_id]
+        )
+      : undefined;
+    const alreadyPaid = await tx.get(
+      "SELECT 1 FROM orders WHERE app_id = ? AND status = 'paid'",
       [order.app_id]
     );
-    // Buying again while promoted adds time to the end.
+    const isDuplicate = !app || Boolean(alreadyPaid);
+
     await tx.run(
-      `INSERT INTO promotions (app_id, order_id, starts_at, ends_at)
-       SELECT ?, ?, s.starts_at, s.starts_at + ?::int * interval '1 day'
-       FROM (
-         SELECT greatest(now(), coalesce(max(ends_at), now())) AS starts_at
-         FROM promotions WHERE app_id = ?
-       ) s`,
-      [order.app_id, input.orderId, order.duration_days, order.app_id]
+      `UPDATE orders SET status = ?, payment_id = ?, amount = ?, currency = ?, paid_at = now()
+       WHERE id = ?`,
+      [
+        isDuplicate ? "duplicate" : "paid",
+        input.paymentId,
+        input.amount,
+        input.currency,
+        input.orderId,
+      ]
     );
-    if (order.user_id && app) {
+
+    if (isDuplicate) {
       await tx.run(
         `INSERT INTO notifications (user_id, type, title, body, link_url)
-         VALUES (?, 'promotion_started', ?, ?, ?)`,
+         SELECT id, 'payment_duplicate', 'A payment needs a refund', ?, '/admin'
+         FROM profiles WHERE role = 'admin' AND status = 'active'`,
         [
-          order.user_id,
-          `${app.name} is now promoted`,
-          `Payment received. Your ${order.duration_days}-day promotion is active.`,
-          `/apps/${app.slug}`,
+          `Payment ${input.paymentId} is for an app that was already paid for or deleted. Refund it in Dodo.`,
         ]
       );
+      return { outcome: "duplicate" };
     }
-    return "fulfilled";
+
+    if (app.status === "draft") {
+      await tx.run("UPDATE apps SET status = 'pending' WHERE id = ?", [
+        order.app_id,
+      ]);
+      await tx.run(
+        "UPDATE submissions SET status = 'pending' WHERE app_id = ?",
+        [order.app_id]
+      );
+    }
+    const buyer = await tx.get<{ full_name: string; username: string }>(
+      "SELECT full_name, username FROM profiles WHERE id = ?",
+      [order.user_id]
+    );
+    if (buyer) {
+      await tx.run(
+        `INSERT INTO notifications (user_id, type, title, body, link_url)
+         VALUES (?, 'listing_paid', ?, 'Payment received. Your app is now in review.', '/submissions')`,
+        [order.user_id, `${app.name} is in review`]
+      );
+      await notifyAdminsOfSubmission(
+        tx,
+        { fullName: buyer.full_name, username: buyer.username },
+        app.name
+      );
+    }
+    return { outcome: "submitted", appName: app.name, userId: order.user_id };
   });
 }
 
@@ -152,16 +195,31 @@ export async function failOrder(orderId: string) {
   );
 }
 
-/** A full refund ends the promotion it paid for. */
-export async function refundOrder(paymentId: string): Promise<boolean> {
+/** A full refund takes the app it paid for out of the directory or the queue. */
+export async function refundOrder(paymentId: string): Promise<void> {
   const db = await getDb();
-  return db.tx(async (tx) => {
-    const order = await tx.get<{ id: string }>(
-      "UPDATE orders SET status = 'refunded' WHERE payment_id = ? RETURNING id",
+  await db.tx(async (tx) => {
+    const order = await tx.get<{ app_id: string | null; status: string }>(
+      "SELECT app_id, status FROM orders WHERE payment_id = ? FOR UPDATE",
       [paymentId]
     );
-    if (!order) return false;
-    await tx.run("DELETE FROM promotions WHERE order_id = ?", [order.id]);
-    return true;
+    if (!order || order.status === "refunded") return;
+    await tx.run("UPDATE orders SET status = 'refunded' WHERE payment_id = ?", [
+      paymentId,
+    ]);
+    if (order.status !== "paid" || !order.app_id) return;
+    const app = await tx.get<{ status: string }>(
+      `UPDATE apps SET status =
+         (CASE status WHEN 'approved' THEN 'unpublished' ELSE 'draft' END)::app_status
+       WHERE id = ? AND status IN ('approved', 'pending', 'rejected')
+       RETURNING status`,
+      [order.app_id]
+    );
+    if (app) {
+      await tx.run("UPDATE submissions SET status = ? WHERE app_id = ?", [
+        app.status,
+        order.app_id,
+      ]);
+    }
   });
 }

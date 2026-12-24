@@ -2,32 +2,40 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
 import type {
   AppDetail,
   ApplePlatform,
   Category,
   PricingModel,
 } from "@/lib/types";
-import { PLATFORM_LABELS, PRICING_LABELS } from "@/lib/utils";
+import { getPlatformNames, PRICING_LABELS } from "@/lib/utils";
 import { shrinkImage } from "@/lib/images";
+import { PayButton } from "@/components/billing/checkout";
+import type { ListingPayment } from "@/lib/billing/listing";
 import { useToast } from "@/components/ui/toast-provider";
 
-const STEPS = [
-  "App Identity",
-  "Platforms & Pricing",
-  "Media & Links",
-  "Review & Submit",
-];
+const STEPS = ["About", "Platform and price", "Images and links", "Review"];
+
+const PLATFORM_OPTIONS = [
+  { label: "Mac", stored: ["macos"], added: "macos" },
+  { label: "iOS", stored: ["iphone", "ipad"], added: "iphone" },
+] satisfies Array<{
+  label: string;
+  stored: ApplePlatform[];
+  added: ApplePlatform;
+}>;
 
 export function AppSubmissionWizard({
   categories,
   mode = "create",
   existingApp,
+  payment,
 }: {
   categories: Category[];
   mode?: "create" | "edit";
   existingApp?: AppDetail;
+  payment: ListingPayment;
 }) {
   const { showToast } = useToast();
   // Drafts and rejected apps still have to go (back) to review.
@@ -48,7 +56,9 @@ export function AppSubmissionWizard({
   );
 
   const [platforms, setPlatforms] = useState<ApplePlatform[]>(
-    existingApp?.platforms ?? ["macos"]
+    existingApp?.platforms.flatMap((p): ApplePlatform[] =>
+      p === "universal" ? ["macos", "iphone"] : [p]
+    ) ?? ["macos"]
   );
   const [pricingModel, setPricingModel] = useState<PricingModel>(
     existingApp?.pricingModel ?? "free"
@@ -83,15 +93,17 @@ export function AppSubmissionWizard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [submittedApp, setSubmittedApp] = useState<{
+    id: string;
     slug: string;
     status: string;
     name: string;
   } | null>(null);
 
-  function togglePlatform(p: ApplePlatform) {
-    setPlatforms((prev) =>
-      prev.includes(p) ? prev.filter((item) => item !== p) : [...prev, p]
-    );
+  function togglePlatform({ stored, added }: (typeof PLATFORM_OPTIONS)[number]) {
+    setPlatforms((prev) => {
+      const others = prev.filter((p) => !stored.some((s) => s === p));
+      return others.length < prev.length ? others : [...others, added];
+    });
   }
 
   async function uploadImage(
@@ -160,7 +172,7 @@ export function AppSubmissionWizard({
     }
     if (currentStep === 1) {
       if (platforms.length === 0)
-        return "Select at least one supported Apple platform.";
+        return "Choose Mac, iOS or both.";
     }
     if (currentStep === 2) {
       if (!iconUrl.trim()) return "Upload an app icon or enter an icon URL.";
@@ -242,18 +254,11 @@ export function AppSubmissionWizard({
       }
 
       setSubmittedApp({
+        id: data.app.id,
         slug: data.app.slug,
         status: data.app.status,
         name: data.app.name,
       });
-      showToast(
-        !canSubmit
-          ? "Application details updated."
-          : submitMode === "draft"
-            ? "Saved as draft."
-            : "Submitted for curator review.",
-        "success"
-      );
     } catch {
       setError("Network error while saving.");
     } finally {
@@ -262,37 +267,45 @@ export function AppSubmissionWizard({
   }
 
   if (submittedApp) {
+    const isDraft = submittedApp.status === "draft";
+    const mustPay = canSubmit && isDraft && payment.state === "open";
     return (
-      <div className="rounded-3xl border border-line-bold bg-surface p-8 text-center shadow-[0_6px_16px_rgba(0,0,0,0.06)] space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-ink-soft">
-          <Check className="h-6 w-6" />
-        </div>
-        <h2 className="text-xl font-bold text-ink-soft">
+      <div className="rounded-2xl bg-faint px-6 py-14 text-center" role="status">
+        {iconUrl && (
+          <img
+            src={iconUrl}
+            alt=""
+            className="mx-auto h-20 w-20 rounded-[19px] object-cover"
+          />
+        )}
+        <h2 className="mt-5 text-2xl font-semibold tracking-[-0.025em]">
           {!canSubmit
-            ? `${submittedApp.name} updated`
-            : submittedApp.status === "draft"
-              ? `${submittedApp.name} saved as draft`
-              : `${submittedApp.name} submitted for review`}
+            ? "Changes saved"
+            : isDraft
+              ? `${submittedApp.name} is saved`
+              : `${submittedApp.name} is in review`}
         </h2>
-        <p className="mx-auto max-w-md text-sm text-ink-cool">
+        <p className="mx-auto mt-2 max-w-md text-ink-muted">
           {!canSubmit
-            ? "Your changes have been saved."
-            : submittedApp.status === "pending"
-              ? "Our team will review it. Once approved, your app will appear in the public directory."
-              : "You can finish and submit your draft anytime from My Submissions."}
+            ? "Your listing is up to date."
+            : mustPay
+              ? "Pay to send it to review, or come back to it any time in My apps."
+              : isDraft && payment.state === "closed"
+                ? "Payments open soon. Until then it waits as a draft in My apps."
+                : isDraft
+                  ? "Finish it any time in My apps."
+                  : "We will let you know as soon as it is published."}
         </p>
-        <div className="flex flex-wrap justify-center gap-2 pt-2">
-          <Link
-            href="/submissions"
-            className="rounded-full bg-ink-soft px-5 py-2.5 text-xs font-semibold text-on-ink"
-          >
-            View My Submissions
+        <div className="mt-6 flex flex-wrap items-start justify-center gap-x-6 gap-y-3">
+          {mustPay && <PayButton appId={submittedApp.id} price={payment.price} />}
+          <Link href="/submissions" className="py-2 text-sm text-accent-text hover:underline">
+            My apps
           </Link>
           <Link
             href={`/apps/${submittedApp.slug}`}
-            className="rounded-full border border-line-bold bg-surface px-5 py-2.5 text-xs font-semibold text-ink-soft"
+            className="py-2 text-sm text-accent-text hover:underline"
           >
-            Preview App Page
+            Preview page
           </Link>
         </div>
       </div>
@@ -300,33 +313,28 @@ export function AppSubmissionWizard({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Airbnb-style Stepper */}
-      <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <div>
+      <ol className="mb-8 grid grid-cols-4 gap-2">
         {STEPS.map((label, idx) => (
           <li key={label}>
             <button
               suppressHydrationWarning
               type="button"
-              onClick={() => idx <= step && setStep(idx)}
-              className={`flex w-full items-center gap-2 rounded-full border px-3.5 py-2 text-left text-xs transition-colors ${
-                idx === step
-                  ? "border-ink-soft bg-subtle font-bold text-ink-soft"
-                  : idx < step
-                    ? "border-ink-soft bg-surface font-semibold text-ink-soft"
-                    : "border-line-soft bg-shell text-ink-cool"
-              }`}
+              disabled={idx > step}
+              aria-current={idx === step ? "step" : undefined}
+              onClick={() => setStep(idx)}
+              className={`w-full border-t-[3px] pt-2.5 text-left text-[13px] ${
+                idx <= step ? "border-accent" : "border-line"
+              } ${idx === step ? "font-medium text-ink" : "text-ink-muted"}`}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">
-                {idx < step ? "✓" : idx + 1}
-              </span>
-              <span className="truncate">{label}</span>
+              <span className="hidden sm:inline">{label}</span>
+              <span className="sm:hidden">{idx + 1}</span>
             </button>
           </li>
         ))}
       </ol>
 
-      <div className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] space-y-5">
+      <div className="space-y-5">
         {error && (
           <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
             {error}
@@ -337,7 +345,7 @@ export function AppSubmissionWizard({
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   App name *
                 </label>
                 <input
@@ -347,11 +355,11 @@ export function AppSubmissionWizard({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Raycast"
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Category *
                 </label>
                 <select
@@ -370,7 +378,7 @@ export function AppSubmissionWizard({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                 Short tagline * (1 sentence)
               </label>
               <input
@@ -381,12 +389,12 @@ export function AppSubmissionWizard({
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="A concise one-line summary of what the app does."
-                className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
+                className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                 Full description *
               </label>
               <textarea
@@ -395,13 +403,13 @@ export function AppSubmissionWizard({
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Explain key features, Apple platform craft, and who it is built for..."
-                className="w-full rounded-xl border border-line-bold bg-surface p-3.5 text-sm focus:border-ink-soft focus:outline-none"
+                placeholder="What it does, who it is for, and what makes it good."
+                className="w-full rounded-xl border border-line-bold bg-surface p-3.5 text-sm focus:border-accent focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                 Tags (comma-separated, up to 8)
               </label>
               <input
@@ -419,25 +427,26 @@ export function AppSubmissionWizard({
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-2">
-                Supported Apple platforms *
+              <label className="block text-[13px] font-medium text-ink-soft mb-2">
+                Where does it run? *
               </label>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {(Object.keys(PLATFORM_LABELS) as ApplePlatform[]).map((p) => {
-                  const active = platforms.includes(p);
+              <div className="grid grid-cols-2 gap-3">
+                {PLATFORM_OPTIONS.map((option) => {
+                  const active = option.stored.some((p) => platforms.includes(p));
                   return (
                     <button
                       suppressHydrationWarning
-                      key={p}
+                      key={option.label}
                       type="button"
-                      onClick={() => togglePlatform(p)}
-                      className={`rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                      aria-pressed={active}
+                      onClick={() => togglePlatform(option)}
+                      className={`h-14 rounded-xl text-[17px] font-medium ${
                         active
-                          ? "border-ink-soft bg-subtle text-ink-soft"
-                          : "border-line-bold bg-surface text-ink-soft hover:border-ink-soft"
+                          ? "ring-2 ring-accent"
+                          : "bg-faint text-ink-muted hover:bg-subtle"
                       }`}
                     >
-                      {PLATFORM_LABELS[p]}
+                      {option.label}
                     </button>
                   );
                 })}
@@ -446,7 +455,7 @@ export function AppSubmissionWizard({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Pricing model *
                 </label>
                 <select
@@ -465,7 +474,7 @@ export function AppSubmissionWizard({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Price details (optional)
                 </label>
                 <input
@@ -480,7 +489,7 @@ export function AppSubmissionWizard({
             </div>
 
             <div className="max-w-xs">
-              <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                 Current version (optional)
               </label>
               <input
@@ -498,7 +507,7 @@ export function AppSubmissionWizard({
         {step === 2 && (
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-2">
+              <label className="block text-[13px] font-medium text-ink-soft mb-2">
                 App icon * (PNG, JPEG, or WebP)
               </label>
               <div className="flex flex-wrap items-center gap-3">
@@ -509,7 +518,7 @@ export function AppSubmissionWizard({
                     className="h-14 w-14 rounded-2xl border border-line-soft object-cover"
                   />
                 )}
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-ink-soft bg-surface px-4 py-2 text-xs font-semibold text-ink-soft hover:bg-hover">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line-bold bg-surface px-4 py-2 text-[13px] font-medium text-ink-soft hover:bg-hover">
                   <Upload className="h-3.5 w-3.5" />
                   <span>{uploadingIcon ? "Uploading..." : "Upload icon"}</span>
                   <input
@@ -525,14 +534,14 @@ export function AppSubmissionWizard({
                   type="text"
                   value={iconUrl}
                   onChange={(e) => setIconUrl(e.target.value)}
-                  placeholder="Or paste /seed/... or https://... icon URL"
+                  placeholder="Or paste an image URL"
                   className="h-10 flex-1 min-w-[200px] rounded-xl border border-line-bold bg-surface px-3.5 text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-2">
+              <label className="block text-[13px] font-medium text-ink-soft mb-2">
                 Screenshots * (1–8 images)
               </label>
               <div className="flex flex-wrap gap-3">
@@ -562,7 +571,7 @@ export function AppSubmissionWizard({
                   </div>
                 ))}
                 {screenshots.length < 8 && (
-                  <label className="flex h-20 w-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-bold bg-shell text-xs font-medium text-ink-cool hover:border-ink-soft">
+                  <label className="flex h-20 w-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-faint text-xs font-medium text-ink-cool hover:border-ink-soft">
                     <Upload className="h-4 w-4" />
                     <span>{uploadingShot ? "Uploading..." : "Add image"}</span>
                     <input
@@ -580,7 +589,7 @@ export function AppSubmissionWizard({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Official website *
                 </label>
                 <input
@@ -594,7 +603,7 @@ export function AppSubmissionWizard({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Promotional video URL (optional)
                 </label>
                 <input
@@ -607,7 +616,7 @@ export function AppSubmissionWizard({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Apple App Store URL (optional)
                 </label>
                 <input
@@ -620,7 +629,7 @@ export function AppSubmissionWizard({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                   Mac App Store URL (optional)
                 </label>
                 <input
@@ -637,7 +646,7 @@ export function AppSubmissionWizard({
             {mode === "create" && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                  <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                     Developer / company name *
                   </label>
                   <input
@@ -651,7 +660,7 @@ export function AppSubmissionWizard({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
+                  <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
                     Developer website (optional)
                   </label>
                   <input
@@ -670,7 +679,7 @@ export function AppSubmissionWizard({
 
         {step === 3 && (
           <div className="space-y-5">
-            <div className="flex items-start gap-4 rounded-2xl border border-line-soft bg-shell p-4">
+            <div className="flex items-start gap-4 rounded-2xl border border-line-soft bg-faint p-4">
               {iconUrl && (
                 <img
                   src={iconUrl}
@@ -679,10 +688,10 @@ export function AppSubmissionWizard({
                 />
               )}
               <div>
-                <h3 className="text-base font-bold text-ink-soft">{name}</h3>
+                <h3 className="text-base font-semibold text-ink-soft">{name}</h3>
                 <p className="text-sm text-ink-cool">{tagline}</p>
                 <p className="mt-1 text-xs text-ink-cool">
-                  {platforms.map((p) => PLATFORM_LABELS[p]).join(" · ")} ·{" "}
+                  {getPlatformNames(platforms).join(" · ")} ·{" "}
                   {PRICING_LABELS[pricingModel]}
                   {priceDisplay ? ` (${priceDisplay})` : ""}
                 </p>
@@ -691,15 +700,15 @@ export function AppSubmissionWizard({
 
             {mode === "create" && (
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1.5">
-                  Notes for curators (optional)
+                <label className="block text-[13px] font-medium text-ink-soft mb-1.5">
+                  Note to the reviewer (optional)
                 </label>
                 <textarea
                   suppressHydrationWarning
                   rows={3}
                   value={submissionNotes}
                   onChange={(e) => setSubmissionNotes(e.target.value)}
-                  placeholder="Share anything helpful for our review team (TestFlight link, indie background, etc.)"
+                  placeholder="For example a TestFlight link or a trial licence."
                   className="w-full rounded-xl border border-line-bold bg-surface p-3.5 text-sm"
                 />
               </div>
@@ -714,7 +723,7 @@ export function AppSubmissionWizard({
             type="button"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Back
@@ -725,7 +734,7 @@ export function AppSubmissionWizard({
               suppressHydrationWarning
               type="button"
               onClick={nextStep}
-              className="inline-flex h-10 items-center gap-1 rounded-full bg-ink-soft px-5 text-xs font-semibold text-on-ink hover:bg-black dark:hover:bg-white"
+              className="inline-flex h-10 items-center gap-1 rounded-full bg-accent px-6 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
             >
               Continue
               <ChevronRight className="h-3.5 w-3.5" />
@@ -738,9 +747,9 @@ export function AppSubmissionWizard({
                   type="button"
                   disabled={submitting}
                   onClick={() => handleFinalSubmit("draft")}
-                  className="h-10 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft"
+                  className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft"
                 >
-                  Save as Draft
+                  Save draft
                 </button>
               )}
               <button
@@ -748,13 +757,17 @@ export function AppSubmissionWizard({
                 type="button"
                 disabled={submitting}
                 onClick={() => handleFinalSubmit("pending")}
-                className="h-10 rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-6 text-xs font-bold disabled:opacity-50"
+                className="h-10 rounded-full bg-accent text-on-accent hover:bg-accent-hover px-6 text-[13px] font-medium disabled:opacity-50"
               >
                 {submitting
                   ? "Saving..."
                   : canSubmit
-                    ? "Submit for Review"
-                    : "Save Changes"}
+                    ? payment.state === "open"
+                      ? "Save and continue to payment"
+                      : payment.state === "closed"
+                        ? "Save app"
+                        : "Submit for review"
+                    : "Save changes"}
               </button>
             </div>
           )}

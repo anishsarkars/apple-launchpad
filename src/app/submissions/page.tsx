@@ -4,145 +4,135 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
-import { isBillingConfigured } from "@/lib/billing/dodo";
-import { canPromoteApp, getUserSubmissions } from "@/lib/db";
-import { formatRelativeDate } from "@/lib/utils";
+import { getListingPayment } from "@/lib/billing/listing";
+import { getOrder, getUserSubmissions, type OrderRecord } from "@/lib/db";
+import { PayButton, PendingOrderRefresh } from "@/components/billing/checkout";
+import { PageHeader } from "@/components/ui/page-header";
 
-export const metadata: Metadata = {
-  title: "My Submissions",
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export const metadata: Metadata = { title: "My apps" };
+
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
+  pending: "In review",
+  approved: "Live",
+  rejected: "Needs changes",
+  unpublished: "Not listed",
 };
 
-const STATUS_BADGE: Record<string, string> = {
-  draft: "border-line-bold bg-shell text-ink-cool",
-  pending: "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300",
-  approved: "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300",
-  rejected: "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300",
-  unpublished: "border-line-bold bg-shell text-ink-cool",
+const ORDER_MESSAGE: Record<OrderRecord["status"], string> = {
+  pending: "Waiting for your payment to be confirmed. This usually takes a few seconds.",
+  paid: "Payment received. Your app is in review.",
+  failed: "The payment did not go through, so your app is still a draft. You can try again below.",
+  refunded: "This payment was refunded.",
+  duplicate: "This app was already paid for. We will refund the second payment.",
 };
 
-async function SubmissionsLoader() {
+const SECONDARY_BUTTON =
+  "rounded-full bg-subtle px-5 py-2 text-sm font-medium hover:bg-skeleton";
+
+async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams }) {
   await io();
+  const { order: orderId } = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/auth/login?next=/submissions");
-
-  const submissions = await getUserSubmissions(user.id);
-
-  if (submissions.length === 0) {
-    return (
-      <div className="rounded-3xl border border-dashed border-line-bold bg-shell p-12 text-center space-y-4">
-        <p className="text-sm font-semibold text-ink-soft">
-          You haven&rsquo;t submitted any applications yet
-        </p>
-        <Link
-          href="/submit"
-          className="inline-flex rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-6 py-2.5 text-xs font-bold"
-        >
-          Submit your first app
-        </Link>
-      </div>
-    );
+  if (!user) {
+    const next =
+      typeof orderId === "string" ? `/submissions?order=${orderId}` : "/submissions";
+    redirect(`/auth/login?next=${encodeURIComponent(next)}`);
   }
 
+  const order =
+    typeof orderId === "string" ? await getOrder(orderId, user.id) : null;
+  const submissions = await getUserSubmissions(user.id);
+  const payments = await Promise.all(
+    submissions.map((sub) => getListingPayment(user, sub.app))
+  );
+
   return (
-    <div className="space-y-3">
-      {submissions.map((sub) => (
-        <div
-          key={sub.id}
-          className="flex flex-col gap-4 rounded-2xl border border-line-bold bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3.5">
-            <img
-              src={sub.app.iconUrl}
-              alt={sub.app.name}
-              className="h-12 w-12 rounded-xl border border-line-soft object-cover"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+    <>
+      {order && (
+        <p role="status" className="mb-8 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+          {ORDER_MESSAGE[order.status]}
+          {order.status === "pending" && <PendingOrderRefresh />}
+        </p>
+      )}
+
+      {submissions.length === 0 && (
+        <div className="rounded-2xl bg-faint px-6 py-16 text-center">
+          <p className="text-xl font-semibold">No apps yet</p>
+          <Link
+            href="/submit"
+            className="mt-2 inline-block text-accent-text hover:underline"
+          >
+            List your first app
+          </Link>
+        </div>
+      )}
+
+      <ul>
+        {submissions.map((sub, i) => {
+          const payment = payments[i];
+          const canEdit =
+            ["draft", "pending", "rejected"].includes(sub.status) ||
+            sub.app.developerFull.isVerified;
+          return (
+            <li
+              key={sub.id}
+              className="flex flex-col gap-4 border-b border-line py-5 sm:flex-row sm:items-center"
+            >
+              <img
+                src={sub.app.iconUrl}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-[15px] object-cover"
+              />
+              <div className="min-w-0 flex-1">
                 <Link
                   href={`/apps/${sub.app.slug}`}
-                  className="text-[15.5px] font-bold text-ink-soft hover:text-ink-soft"
+                  className="text-[17px] font-semibold tracking-[-0.015em] hover:underline"
                 >
                   {sub.app.name}
                 </Link>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                    STATUS_BADGE[sub.status] || STATUS_BADGE.draft
-                  }`}
-                >
-                  {sub.status}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-ink-cool">{sub.app.tagline}</p>
-              <p className="mt-1 text-[11px] text-ink-ghost">
-                Updated {formatRelativeDate(sub.updatedAt)}
-              </p>
-              {sub.reviewerNotes && (
-                <p className="mt-2 rounded-xl border border-line-soft bg-shell px-3 py-2 text-xs text-ink-soft">
-                  <strong>Reviewer note:</strong> {sub.reviewerNotes}
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  {STATUS_LABEL[sub.status]}
+                  {payment.state === "open" && " · Not paid yet"}
+                  {payment.state === "closed" && " · Payments open soon"}
                 </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-center">
-            <Link
-              href={`/apps/${sub.app.slug}`}
-              className="rounded-full border border-line-bold bg-surface px-4 py-2 text-xs font-semibold text-ink-soft hover:border-ink-soft"
-            >
-              View
-            </Link>
-            {isBillingConfigured() && canPromoteApp(user, sub.app) && (
-              <Link
-                href={`/apps/${sub.app.slug}/promote`}
-                className="rounded-full border border-line-bold bg-surface px-4 py-2 text-xs font-semibold text-ink-soft hover:border-ink-soft"
-              >
-                Promote
-              </Link>
-            )}
-            {(sub.status === "draft" ||
-              sub.status === "pending" ||
-              sub.status === "rejected" ||
-              sub.app.developerFull.isVerified) && (
-              <Link
-                href={`/apps/${sub.app.slug}/edit`}
-                className="rounded-full bg-ink-soft px-4 py-2 text-xs font-semibold text-on-ink"
-              >
-                {sub.status === "rejected" ? "Edit and resubmit" : "Edit"}
-              </Link>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
+                {sub.reviewerNotes && (
+                  <p className="mt-2 text-sm">
+                    <span className="font-medium">From the reviewer:</span>{" "}
+                    {sub.reviewerNotes}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-start gap-2">
+                {canEdit && (
+                  <Link href={`/apps/${sub.app.slug}/edit`} className={SECONDARY_BUTTON}>
+                    {sub.status === "rejected" ? "Edit and resubmit" : "Edit"}
+                  </Link>
+                )}
+                {payment.state === "open" && (
+                  <PayButton appId={sub.app.id} price={payment.price} />
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
-export default function SubmissionsPage() {
+export default function SubmissionsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
-            My Submissions
-          </h1>
-          <p className="mt-1 text-sm text-ink-cool">
-            Track review status and edit your submitted applications.
-          </p>
-        </div>
-        <Link
-          href="/submit"
-          className="rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-5 py-2.5 text-xs font-bold"
-        >
-          + Submit an App
-        </Link>
-      </div>
-
-      <Suspense
-        fallback={
-          <div className="h-48 rounded-2xl bg-shell" />
-        }
-      >
-        <SubmissionsLoader />
+    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
+      <PageHeader title="My apps" />
+      <Suspense fallback={<div className="h-48 rounded-2xl bg-faint" />}>
+        <SubmissionsLoader searchParams={searchParams} />
       </Suspense>
     </div>
   );

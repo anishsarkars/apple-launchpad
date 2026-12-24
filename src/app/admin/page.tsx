@@ -15,6 +15,7 @@ import {
   getTags,
 } from "@/lib/db";
 import { AdminDashboardClient } from "@/components/admin/admin-dashboard-client";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
@@ -37,7 +38,7 @@ async function AdminLoader() {
           href="/"
           className="inline-flex rounded-xl border border-line px-4 py-2 text-xs font-medium text-ink-soft"
         >
-          Return to Discover
+          Go to the home page
         </Link>
       </div>
     );
@@ -59,19 +60,11 @@ async function AdminLoader() {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="mb-7">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
-          Admin Dashboard
-        </h1>
-        <p className="mt-1 text-sm text-ink-cool">
-          Review submissions, moderate reports, manage taxonomy, and curate discovery sections.
-        </p>
-      </div>
-
+    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+      <PageHeader title="Admin" />
       <Suspense
         fallback={
-          <div className="h-64 rounded-2xl bg-shell" />
+          <div className="h-64 rounded-2xl bg-faint" />
         }
       >
         <AdminLoader />

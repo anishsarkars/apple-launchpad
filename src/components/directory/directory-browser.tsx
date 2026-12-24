@@ -1,376 +1,211 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import type { AppSummary, Category, Tag } from "@/lib/types";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Search } from "lucide-react";
+import type { AppSummary, Category } from "@/lib/types";
 import { AppCard } from "@/components/ui/app-card";
-import { PRICING_LABELS } from "@/lib/utils";
+import { cn, PRICING_LABELS } from "@/lib/utils";
 
-const PLATFORM_OPTIONS = [
-  { value: "all", label: "All platforms" },
-  { value: "macos", label: "macOS" },
-  { value: "iphone", label: "iPhone" },
-  { value: "ipad", label: "iPad" },
-  { value: "mobile", label: "iPhone & iPad" },
-  { value: "universal", label: "Universal" },
+const PLATFORMS = [
+  { value: "", label: "All" },
+  { value: "macos", label: "Mac" },
+  { value: "ios", label: "iOS" },
 ];
 
 const SORT_OPTIONS = [
-  { value: "trending", label: "Trending" },
-  { value: "popular", label: "Most Popular" },
-  { value: "recent", label: "Recently Added" },
-  { value: "most_voted", label: "Most Voted" },
-  { value: "alphabetical", label: "Alphabetical" },
+  { value: "", label: "Popular this week" },
+  { value: "popular", label: "Most popular" },
+  { value: "recent", label: "Newest" },
+  { value: "alphabetical", label: "A to Z" },
 ];
 
-const PRICING_OPTIONS = [
-  { value: "all", label: "All pricing" },
-  ...Object.entries(PRICING_LABELS).map(([value, label]) => ({ value, label })),
-];
+const SELECT =
+  "h-9 rounded-full bg-faint px-3.5 text-sm text-ink hover:bg-subtle focus:outline-2 focus:outline-accent";
 
 export function DirectoryBrowser({
-  initialItems,
-  initialTotal,
-  initialPage,
-  initialTotalPages,
+  items,
+  total,
+  page,
+  totalPages,
   categories,
-  tags,
   isAuthenticated,
 }: {
-  initialItems: AppSummary[];
-  initialTotal: number;
-  initialPage: number;
-  initialTotalPages: number;
+  items: AppSummary[];
+  total: number;
+  page: number;
+  totalPages: number;
   categories: Category[];
-  tags: Tag[];
   isAuthenticated: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const get = (key: string) => searchParams.get(key) || "";
+  const urlQuery = get("q");
+  const platform = get("platform");
 
-  const platform = searchParams.get("platform") || "all";
-  const category = searchParams.get("category") || "all";
-  const pricing = searchParams.get("pricing") || "all";
-  const tag = searchParams.get("tag") || "all";
-  const sort = searchParams.get("sort") || "trending";
-  const page = Number(searchParams.get("page") || String(initialPage));
-  const urlQuery = searchParams.get("q") || "";
-
-  const [q, setQ] = useState(urlQuery);
-  const [items, setItems] = useState<AppSummary[]>(initialItems);
-  const [total, setTotal] = useState(initialTotal);
-  const [totalPages, setTotalPages] = useState(initialTotalPages);
-  const [loading, setLoading] = useState(false);
-
-  const initialQsRef = useRef(searchParams.toString());
-
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const qs = searchParams.toString();
-    if (qs === initialQsRef.current) return;
-    initialQsRef.current = qs;
+    if (inputRef.current) inputRef.current.value = urlQuery;
+  }, [urlQuery]);
 
-    let cancelled = false;
-    fetch(`/api/apps?${qs}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data) {
-          setItems(data.items);
-          setTotal(data.total);
-          setTotalPages(data.totalPages);
-          setQ(searchParams.get("q") || "");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [searchParams]);
-
-  const applyParams = useCallback(
-    (next: {
-      q: string;
-      platform: string;
-      category: string;
-      pricing: string;
-      tag: string;
-      sort: string;
-      page: number;
-    }) => {
-      const params = new URLSearchParams();
-      if (next.q.trim()) params.set("q", next.q.trim());
-      if (next.platform !== "all") params.set("platform", next.platform);
-      if (next.category !== "all") params.set("category", next.category);
-      if (next.pricing !== "all") params.set("pricing", next.pricing);
-      if (next.tag !== "all") params.set("tag", next.tag);
-      if (next.sort !== "trending") params.set("sort", next.sort);
-      if (next.page > 1) params.set("page", String(next.page));
-
-      const qs = params.toString();
-      setLoading(true);
-      startTransition(() => {
-        router.replace(qs ? `/directory?${qs}` : "/directory", { scroll: false });
-      });
-    },
-    [router]
-  );
-
-  function updateFilter(
-    patch: Partial<{
-      q: string;
-      platform: string;
-      category: string;
-      pricing: string;
-      tag: string;
-      sort: string;
-      page: number;
-    }>
-  ) {
-    applyParams({
-      q,
-      platform,
-      category,
-      pricing,
-      tag,
-      sort,
-      page: 1,
-      ...patch,
-    });
+  /** Changing a filter goes back to page 1 unless `page` is in the patch. */
+  function hrefWith(patch: Record<string, string>) {
+    const params = new URLSearchParams(searchParams);
+    params.delete("page");
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    const qs = params.toString();
+    return qs ? `/directory?${qs}` : "/directory";
   }
 
-  function resetFilters() {
-    setQ("");
-    applyParams({
-      q: "",
-      platform: "all",
-      category: "all",
-      pricing: "all",
-      tag: "all",
-      sort: "trending",
-      page: 1,
-    });
+  function update(patch: Record<string, string>) {
+    startTransition(() => router.push(hrefWith(patch), { scroll: false }));
   }
 
-  const hasActiveFilters =
-    urlQuery.trim() !== "" ||
-    platform !== "all" ||
-    category !== "all" ||
-    pricing !== "all" ||
-    tag !== "all";
+  const hasFilters = ["q", "platform", "category", "pricing", "tag"].some(get);
 
   return (
-    <div className="space-y-8">
-      {/* Airbnb-style Rounded Filter Controls Bar */}
-      <div className="rounded-2xl border border-line-bold bg-surface p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)] space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateFilter({ q });
-            }}
-            className="relative flex-1"
-          >
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-cool" />
-            <input
-              suppressHydrationWarning
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Filter by app name, developer, or keyword..."
-              className="h-10 w-full rounded-full border border-line-bold bg-shell pl-10 pr-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-ink-soft focus:bg-surface focus:outline-none"
-            />
-          </form>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              suppressHydrationWarning
-              aria-label="Filter by platform"
-              value={platform}
-              onChange={(e) => updateFilter({ platform: e.target.value })}
-              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
-            >
-              {PLATFORM_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              suppressHydrationWarning
-              aria-label="Filter by category"
-              value={category}
-              onChange={(e) => updateFilter({ category: e.target.value })}
-              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
-            >
-              <option value="all">All categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              suppressHydrationWarning
-              aria-label="Filter by pricing"
-              value={pricing}
-              onChange={(e) => updateFilter({ pricing: e.target.value })}
-              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
-            >
-              {PRICING_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              suppressHydrationWarning
-              aria-label="Sort apps"
-              value={sort}
-              onChange={(e) => updateFilter({ sort: e.target.value })}
-              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  Sort: {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line-soft">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-cool mr-1">
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Tags:
-            </span>
+    <div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex rounded-full bg-faint p-1" role="group" aria-label="Platform">
+          {PLATFORMS.map((option) => (
             <button
-              suppressHydrationWarning
+              key={option.label}
               type="button"
-              onClick={() => updateFilter({ tag: "all" })}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                tag === "all"
-                  ? "bg-ink-soft text-on-ink"
-                  : "bg-shell text-ink-cool hover:text-ink-soft"
-              }`}
+              suppressHydrationWarning
+              aria-pressed={platform === option.value}
+              onClick={() => update({ platform: option.value })}
+              className={cn(
+                "rounded-full px-4 py-1 text-sm",
+                platform === option.value
+                  ? "bg-surface font-medium text-ink shadow-sm dark:bg-line-bold"
+                  : "text-ink-muted hover:text-ink"
+              )}
             >
-              All
+              {option.label}
             </button>
-            {tags.slice(0, 10).map((t) => (
-              <button
-                suppressHydrationWarning
-                key={t.id}
-                type="button"
-                onClick={() =>
-                  updateFilter({ tag: tag === t.slug ? "all" : t.slug })
-                }
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  tag === t.slug
-                    ? "bg-ink-soft text-on-ink"
-                    : "bg-shell text-ink-cool hover:text-ink-soft"
-                }`}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3 text-xs text-ink-cool">
-            <span className="font-medium tabular-nums">
-              {total} {total === 1 ? "app" : "apps"}
-            </span>
-            {hasActiveFilters && (
-              <button
-                suppressHydrationWarning
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1 font-semibold text-ink-soft hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Clear all
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Results Grid */}
-      {loading || isPending ? (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((idx) => (
-            <div key={idx} className="space-y-3 animate-pulse">
-              <div className="aspect-[16/10] rounded-2xl bg-shell" />
-              <div className="h-4 w-2/3 rounded bg-shell" />
-              <div className="h-3 w-full rounded bg-shell" />
-            </div>
           ))}
         </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-bold bg-shell px-6 py-16 text-center">
-          <p className="text-[16px] font-semibold text-ink-soft">
-            No exact matches
-          </p>
-          <p className="mt-1 text-sm text-ink-cool">
-            Try changing or removing some of your filters to see more Apple apps.
-          </p>
-          {hasActiveFilters && (
-            <button
-              suppressHydrationWarning
-              type="button"
-              onClick={resetFilters}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-ink-soft bg-surface px-5 py-2.5 text-xs font-semibold text-ink-soft hover:bg-hover"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset all filters
-            </button>
-          )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            update({ q: inputRef.current?.value.trim() ?? "" });
+          }}
+          className="relative order-first w-full md:order-none md:w-auto md:flex-1"
+        >
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint"
+            strokeWidth={1.8}
+          />
+          <input
+            ref={inputRef}
+            suppressHydrationWarning
+            type="search"
+            defaultValue={urlQuery}
+            placeholder="Search"
+            aria-label="Search apps"
+            className="h-9 w-full rounded-full bg-faint pl-10 pr-4 text-sm placeholder:text-ink-faint focus:outline-2 focus:outline-accent"
+          />
+        </form>
+
+        <select
+          suppressHydrationWarning
+          aria-label="Category"
+          value={get("category")}
+          onChange={(e) => update({ category: e.target.value })}
+          className={SELECT}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          suppressHydrationWarning
+          aria-label="Price"
+          value={get("pricing")}
+          onChange={(e) => update({ pricing: e.target.value })}
+          className={SELECT}
+        >
+          <option value="">Any price</option>
+          {Object.entries(PRICING_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          suppressHydrationWarning
+          aria-label="Sort"
+          value={get("sort") === "trending" ? "" : get("sort")}
+          onChange={(e) => update({ sort: e.target.value })}
+          className={SELECT}
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-8 flex items-center gap-4 border-b border-line pb-3 text-sm text-ink-muted">
+        <span className="tabular-nums" aria-live="polite">
+          {total} {total === 1 ? "app" : "apps"}
+          {get("tag") && ` tagged “${get("tag")}”`}
+        </span>
+        {hasFilters && (
+          <Link href="/directory" className="text-accent-text hover:underline">
+            Clear filters
+          </Link>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="py-24 text-center">
+          <p className="text-xl font-semibold">No apps found</p>
+          <p className="mt-1 text-ink-muted">Try a different search or filter.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-x-12 transition-opacity md:grid-cols-2",
+            isPending && "opacity-50"
+          )}
+        >
           {items.map((app) => (
-            <AppCard
-              key={app.id}
-              app={app}
-              isAuthenticated={isAuthenticated}
-            />
+            <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
           ))}
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-line-soft pt-6 text-xs text-ink-cool">
-          <span className="font-medium tabular-nums">
+        <nav
+          aria-label="Pages"
+          className="mt-8 flex items-center justify-center gap-6 text-sm"
+        >
+          {page > 1 && (
+            <Link href={hrefWith({ page: String(page - 1) })} className="text-accent-text hover:underline">
+              Previous
+            </Link>
+          )}
+          <span className="tabular-nums text-ink-muted">
             Page {page} of {totalPages}
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              suppressHydrationWarning
-              type="button"
-              disabled={page <= 1}
-              onClick={() => updateFilter({ page: page - 1 })}
-              className="rounded-full border border-line-bold bg-surface px-4 py-2 font-semibold text-ink-soft disabled:opacity-40 hover:border-ink-soft"
-            >
-              Previous
-            </button>
-            <button
-              suppressHydrationWarning
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => updateFilter({ page: page + 1 })}
-              className="rounded-full border border-line-bold bg-surface px-4 py-2 font-semibold text-ink-soft disabled:opacity-40 hover:border-ink-soft"
-            >
+          {page < totalPages && (
+            <Link href={hrefWith({ page: String(page + 1) })} className="text-accent-text hover:underline">
               Next
-            </button>
-          </div>
-        </div>
+            </Link>
+          )}
+        </nav>
       )}
     </div>
   );

@@ -50,13 +50,13 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-soft">
-          Log in or sign up
+    <div className="mx-auto max-w-sm px-5 py-20">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em]">
+          Sign in
         </h1>
         <p className="mt-1.5 text-sm text-ink-cool">
-          Upvote apps, build wishlists, and submit new software.
+          Vote for apps, save them and list your own.
         </p>
 
         {useSupabase && APPLE_ENABLED && (
@@ -65,7 +65,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               suppressHydrationWarning
               type="button"
               onClick={handleAppleSignIn}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink-soft text-sm font-semibold text-on-ink hover:bg-black dark:hover:bg-white"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               <span></span>
               <span>Continue with Apple</span>
@@ -88,7 +88,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
           <div>
             <label
               htmlFor="login-email"
-              className="block text-xs font-semibold text-ink-soft mb-1.5"
+              className="block text-[13px] font-medium text-ink-soft mb-1.5"
             >
               Email
             </label>
@@ -101,7 +101,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-ink-soft focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -109,13 +109,13 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="login-password"
-                className="block text-xs font-semibold text-ink-soft"
+                className="block text-[13px] font-medium text-ink-soft"
               >
                 Password
               </label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs font-semibold text-ink-soft hover:underline"
+                className="text-[13px] font-medium text-ink-soft hover:underline"
               >
                 Forgot password?
               </Link>
@@ -129,7 +129,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-ink-soft focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -137,7 +137,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
             suppressHydrationWarning
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-xl bg-ink-soft text-on-ink hover:bg-ink-hover text-sm font-bold disabled:opacity-50 transition-transform active:scale-[0.99]"
+            className="h-11 w-full rounded-full bg-accent text-on-accent hover:bg-accent-hover text-sm font-semibold disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Continue"}
           </button>

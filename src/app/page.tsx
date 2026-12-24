@@ -1,210 +1,196 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, FolderHeart } from "lucide-react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
+  getCurrentOffer,
   getHomeDiscoveryData,
   getHomepageConfig,
-  getSidebarCounts,
 } from "@/lib/db";
 import { AppCard } from "@/components/ui/app-card";
 import type { AppSummary } from "@/lib/types";
 
-function DiscoverySection({
+function Section({
   title,
-  countText,
-  viewAllHref,
-  apps,
-  isAuthenticated,
-  showRank = false,
-  first = false,
+  href,
+  children,
 }: {
   title: string;
-  countText?: string;
-  viewAllHref: string;
-  apps: AppSummary[];
-  isAuthenticated: boolean;
-  showRank?: boolean;
-  first?: boolean;
+  href?: string;
+  children: React.ReactNode;
 }) {
-  if (apps.length === 0) return null;
-
   return (
-    <section className={first ? "pt-2 pb-12" : "border-t border-line py-12"}>
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
-          {title}
-        </h2>
-        <div className="flex items-center gap-3 text-[13px] text-ink-muted">
-          {countText && <span className="tabular-nums">{countText}</span>}
+    <section className="mt-16">
+      <div className="flex items-baseline justify-between border-b border-line pb-3">
+        <h2 className="text-2xl font-semibold tracking-[-0.025em]">{title}</h2>
+        {href && (
           <Link
-            href={viewAllHref}
-            className="inline-flex items-center gap-1 font-medium text-ink-muted hover:text-ink transition-colors"
+            href={href}
+            aria-label={`See all: ${title}`}
+            className="text-[15px] text-accent-text hover:underline"
           >
-            <span>View all</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            See all
           </Link>
-        </div>
+        )}
       </div>
-
-      <div className="grid grid-cols-1 gap-x-7 gap-y-10 md:grid-cols-2">
-        {apps.map((app, index) => (
-          <AppCard
-            key={app.id}
-            app={app}
-            isAuthenticated={isAuthenticated}
-            rank={showRank ? index + 1 : undefined}
-          />
-        ))}
-      </div>
+      {children}
     </section>
   );
 }
 
-async function HomeDiscoveryContent() {
+function AppSection({
+  title,
+  href,
+  apps,
+  isAuthenticated,
+}: {
+  title: string;
+  href?: string;
+  apps: AppSummary[];
+  isAuthenticated: boolean;
+}) {
+  if (apps.length === 0) return null;
+  return (
+    <Section title={title} href={href}>
+      <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+        {apps.map((app) => (
+          <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+async function HomeSections() {
   await io();
   const user = await getCurrentUser();
-  const data = await getHomeDiscoveryData(user?.id);
-  const config = await getHomepageConfig();
-  const counts = await getSidebarCounts();
-  const isAuth = Boolean(user);
+  const [data, config] = await Promise.all([
+    getHomeDiscoveryData(user?.id),
+    getHomepageConfig(),
+  ]);
+
+  const sections = [
+    { show: config.showFeatured, title: "Featured", apps: data.featured },
+    {
+      show: config.showTrending,
+      title: "Popular this week",
+      href: "/directory?sort=trending",
+      apps: data.trendingThisWeek,
+    },
+    {
+      show: config.showPopularMac,
+      title: "Mac apps",
+      href: "/directory?platform=macos",
+      apps: data.popularMac,
+    },
+    {
+      show: config.showPopularMobile,
+      title: "iOS apps",
+      href: "/directory?platform=ios",
+      apps: data.popularMobile,
+    },
+    {
+      show: config.showRecentlyAdded,
+      title: "New",
+      href: "/directory?sort=recent",
+      apps: data.recentlyAdded,
+    },
+    { show: config.showHiddenGems, title: "Hidden gems", apps: data.hiddenGems },
+  ].filter((section) => section.show && section.apps.length > 0);
 
   return (
     <>
-      {config.showFeatured && (
-        <DiscoverySection
-          first
-          title="Featured Apple apps"
-          countText={`${counts.totalApps} apps`}
-          viewAllHref="/directory?sort=popular"
-          apps={data.featured}
-          isAuthenticated={isAuth}
-        />
+      {sections.length === 0 && (
+        <div className="mt-16 rounded-2xl bg-faint px-6 py-16 text-center">
+          <p className="text-xl font-semibold">No apps yet</p>
+          <p className="mt-1 text-ink-muted">Yours could be the first.</p>
+        </div>
       )}
-
-      {config.showTrending && (
-        <DiscoverySection
-          title="Trending this week"
-          viewAllHref="/directory?sort=trending"
-          apps={data.trendingThisWeek}
-          isAuthenticated={isAuth}
-          showRank
+      {sections.map(({ title, href, apps }) => (
+        <AppSection
+          key={title}
+          title={title}
+          href={href}
+          apps={apps}
+          isAuthenticated={Boolean(user)}
         />
-      )}
-
-      {config.showPopularMac && (
-        <DiscoverySection
-          title="Popular on macOS"
-          viewAllHref="/directory?platform=macos&sort=popular"
-          apps={data.popularMac}
-          isAuthenticated={isAuth}
-        />
-      )}
-
-      {config.showPopularMobile && (
-        <DiscoverySection
-          title="Popular on iPhone & iPad"
-          viewAllHref="/directory?platform=mobile&sort=popular"
-          apps={data.popularMobile}
-          isAuthenticated={isAuth}
-        />
-      )}
-
-      {config.showRecentlyAdded && (
-        <DiscoverySection
-          title="Recently added"
-          viewAllHref="/directory?sort=recent"
-          apps={data.recentlyAdded}
-          isAuthenticated={isAuth}
-        />
-      )}
-
-      {config.showHiddenGems && (
-        <DiscoverySection
-          title="Hidden gems"
-          viewAllHref="/directory"
-          apps={data.hiddenGems}
-          isAuthenticated={isAuth}
-        />
-      )}
-
+      ))}
       {config.showCollections && data.curatedCollections.length > 0 && (
-        <section className="border-t border-line py-12">
-          <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
-              Curated collections
-            </h2>
-            <Link
-              href="/collections"
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-muted hover:text-ink"
-            >
-              <span>View all</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Section title="Collections" href="/collections">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {data.curatedCollections.map((col) => (
               <Link
                 key={col.id}
                 href={`/collections/${col.slug}`}
-                className="group rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-hover"
+                className="rounded-2xl bg-faint p-6 hover:bg-subtle"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                    <FolderHeart className="h-3.5 w-3.5 text-ink-muted" />
-                    {col.appCount} apps
-                  </span>
-                  <span>@{col.owner.username}</span>
-                </div>
-                <h3 className="mt-2.5 text-[15px] font-semibold text-ink">
-                  {col.title}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-[13px] text-ink-muted">
+                <h3 className="text-[17px] font-semibold">{col.title}</h3>
+                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
                   {col.description}
+                </p>
+                <p className="mt-3 text-xs text-ink-faint">
+                  {col.appCount} {col.appCount === 1 ? "app" : "apps"}
                 </p>
               </Link>
             ))}
           </div>
-        </section>
+        </Section>
       )}
     </>
   );
 }
 
-function HomeSkeleton() {
+async function OfferLine() {
+  await io();
+  const offer = await getCurrentOffer();
   return (
-    <div className="space-y-6 pt-2">
-      <div className="h-6 w-44 rounded bg-subtle" />
-      <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
-        {[0, 1, 2, 3].map((card) => (
-          <div key={card} className="space-y-3">
-            <div className="aspect-[16/10] rounded-2xl bg-subtle" />
-            <div className="h-11 w-2/3 rounded-lg bg-subtle" />
-          </div>
-        ))}
-      </div>
-    </div>
+    <>
+      Listing costs ${offer.price}
+      {offer.slotsLeft !== null &&
+        `. ${offer.slotsLeft} left before it goes to $${offer.nextPrice}`}
+      .
+    </>
   );
 }
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 sm:px-10 lg:px-14 lg:py-12">
-      {/* Bold Two-Tone Hero (matching reference) */}
-      <section className="pb-12">
-        <h1 className="max-w-3xl text-4xl font-bold tracking-[-0.04em] leading-[1.06] text-ink sm:text-[52px]">
-          Try the best Apple apps{" "}
-          <span className="text-ink-faint">on the Internet</span>
+    <div className="mx-auto max-w-5xl px-5 sm:px-6">
+      <section className="pt-20 text-center sm:pt-24">
+        <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
+          Great apps for Mac and iOS.
         </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted">
-          Genuinely useful, thoughtfully built apps for Mac, iPhone, and iPad, shared by indie developers and makers from around the world.
+        <p className="mx-auto mt-5 max-w-xl text-balance text-xl text-ink-muted">
+          Discover well-made apps, straight from the people who build them.
+        </p>
+        <div className="mt-8 flex items-center justify-center gap-6 text-[17px]">
+          <Link
+            href="/submit"
+            className="rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent hover:bg-accent-hover"
+          >
+            List your app
+          </Link>
+          <Link href="/directory" className="text-accent-text hover:underline">
+            Browse all
+          </Link>
+        </div>
+        <p className="mt-5 min-h-5 text-sm text-ink-muted">
+          <Suspense>
+            <OfferLine />
+          </Suspense>
         </p>
       </section>
 
-      <Suspense fallback={<HomeSkeleton />}>
-        <HomeDiscoveryContent />
+      <Suspense
+        fallback={
+          <div className="mt-16 grid gap-x-12 md:grid-cols-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="my-4 h-16 rounded-2xl bg-faint" />
+            ))}
+          </div>
+        }
+      >
+        <HomeSections />
       </Suspense>
     </div>
   );

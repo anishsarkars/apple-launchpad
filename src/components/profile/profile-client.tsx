@@ -106,7 +106,7 @@ export function ProfileClient({
 
   return (
     <div className="space-y-8">
-      <header className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+      <header>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4">
             {avatarUrl ? (
@@ -116,15 +116,15 @@ export function ProfileClient({
                 className="h-16 w-16 rounded-full border border-line-bold object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ink-soft text-xl font-bold text-on-ink uppercase">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-subtle text-xl font-semibold uppercase">
                 {user.fullName.slice(0, 1)}
               </div>
             )}
             <div>
-              <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-soft">
+              <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink-soft">
                 {user.fullName}
               </h1>
-              <p className="font-mono text-xs text-ink-cool">
+              <p className="text-[15px] text-ink-muted">
                 @{user.username}
               </p>
               {user.bio && (
@@ -159,18 +159,18 @@ export function ProfileClient({
             <div className="flex gap-2">
               <Link
                 href="/submissions"
-                className="inline-flex h-9 items-center rounded-full border border-line-bold bg-shell px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
+                className="inline-flex h-9 items-center rounded-full border border-line-bold bg-faint px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft"
               >
-                My Submissions
+                My apps
               </Link>
               <button
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setEditing(!editing)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-soft bg-surface px-4 text-xs font-semibold text-ink-soft hover:bg-hover"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:bg-hover"
               >
                 <Edit3 className="h-3.5 w-3.5" />
-                Edit Profile
+                Edit profile
               </button>
             </div>
           )}
@@ -183,7 +183,7 @@ export function ProfileClient({
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   Full name
                 </label>
                 <input
@@ -196,7 +196,7 @@ export function ProfileClient({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   Username
                 </label>
                 <input
@@ -215,7 +215,7 @@ export function ProfileClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 Bio
               </label>
               <textarea
@@ -229,7 +229,7 @@ export function ProfileClient({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   Website URL
                 </label>
                 <input
@@ -242,7 +242,7 @@ export function ProfileClient({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   X / Twitter handle
                 </label>
                 <input
@@ -255,7 +255,7 @@ export function ProfileClient({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   GitHub handle
                 </label>
                 <input
@@ -270,7 +270,7 @@ export function ProfileClient({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line-bold bg-shell px-4 py-2 text-xs font-semibold text-ink-soft">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line-bold bg-faint px-4 py-2 text-[13px] font-medium text-ink-soft">
                 <Upload className="h-3.5 w-3.5" />
                 <span>Upload profile photo</span>
                 <input
@@ -287,7 +287,7 @@ export function ProfileClient({
                   suppressHydrationWarning
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="rounded-full border border-line-bold px-4 py-2 text-xs font-semibold"
+                  className="rounded-full border border-line-bold px-4 py-2 text-[13px] font-medium"
                 >
                   Cancel
                 </button>
@@ -295,7 +295,7 @@ export function ProfileClient({
                   suppressHydrationWarning
                   type="submit"
                   disabled={saving}
-                  className="rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-5 py-2 text-xs font-bold"
+                  className="rounded-full bg-accent text-on-accent hover:bg-accent-hover px-5 py-2 text-[13px] font-medium"
                 >
                   {saving ? "Saving..." : "Save profile"}
                 </button>
@@ -306,17 +306,17 @@ export function ProfileClient({
       </header>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-line-soft pb-3">
+      <div className="flex flex-wrap gap-2 ">
         {tabs.map((t) => (
           <button
             suppressHydrationWarning
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
               tab === t.id
-                ? "bg-ink-soft text-on-ink"
-                : "bg-shell text-ink-cool hover:text-ink-soft"
+                ? "bg-accent text-on-accent"
+                : "bg-faint text-ink-cool hover:text-ink-soft"
             }`}
           >
             {t.label}
@@ -348,7 +348,7 @@ export function ProfileClient({
       {tab === "collections" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {collections.length === 0 ? (
-            <p className="col-span-full rounded-2xl border border-dashed border-line-bold bg-shell p-10 text-center text-sm text-ink-cool">
+            <p className="col-span-full rounded-2xl bg-faint p-10 text-center text-sm text-ink-cool">
               No collections yet.
             </p>
           ) : (
@@ -356,18 +356,15 @@ export function ProfileClient({
               <Link
                 key={c.id}
                 href={`/collections/${c.slug}`}
-                className="rounded-2xl border border-line-bold bg-surface p-5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)]"
+                className="rounded-2xl bg-faint p-6 hover:bg-subtle"
               >
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
-                  <FolderHeart className="h-4 w-4" />
-                  <span>{c.appCount} apps</span>
-                </div>
-                <h3 className="mt-2 text-[15.5px] font-bold text-ink-soft">
-                  {c.title}
-                </h3>
+                <h3 className="text-[17px] font-semibold">{c.title}</h3>
                 {c.description && (
-                  <p className="mt-1 text-xs text-ink-cool">{c.description}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{c.description}</p>
                 )}
+                <p className="mt-3 text-xs text-ink-faint">
+                  {c.appCount} {c.appCount === 1 ? "app" : "apps"}
+                </p>
               </Link>
             ))
           )}
@@ -388,13 +385,13 @@ function AppGridEmptyOrList({
 }) {
   if (apps.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
+      <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
         {empty}
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
       {apps.map((app) => (
         <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
       ))}

@@ -114,7 +114,7 @@ export function CollectionDetailClient({
 
   return (
     <div className="space-y-8">
-      <div className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+      <div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs text-ink-cool">
@@ -142,7 +142,7 @@ export function CollectionDetailClient({
               <span className="tabular-nums">{apps.length} apps</span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-ink-soft sm:text-3xl">
+            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">
               {collection.title}
             </h1>
             {collection.description && (
@@ -158,7 +158,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="button"
                 onClick={handleShare}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -170,7 +170,7 @@ export function CollectionDetailClient({
                   suppressHydrationWarning
                   type="button"
                   onClick={() => setEditing(!editing)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit
@@ -179,7 +179,7 @@ export function CollectionDetailClient({
                   suppressHydrationWarning
                   type="button"
                   onClick={handleDeleteCollection}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 dark:border-red-900 bg-surface px-4 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 dark:border-red-900 bg-surface px-4 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
@@ -196,7 +196,7 @@ export function CollectionDetailClient({
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   Title
                 </label>
                 <input
@@ -209,7 +209,7 @@ export function CollectionDetailClient({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-[13px] font-medium text-ink-soft mb-1">
                   Visibility
                 </label>
                 <select
@@ -224,7 +224,7 @@ export function CollectionDetailClient({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 Description
               </label>
               <textarea
@@ -240,7 +240,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setEditing(false)}
-                className="inline-flex items-center gap-1 rounded-full border border-line-bold px-4 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1 rounded-full border border-line-bold px-4 py-1.5 text-[13px] font-medium"
               >
                 <X className="h-3.5 w-3.5" />
                 Cancel
@@ -249,7 +249,7 @@ export function CollectionDetailClient({
                 suppressHydrationWarning
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1 rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-4 py-1.5 text-xs font-bold"
+                className="inline-flex items-center gap-1 rounded-full bg-accent text-on-accent hover:bg-accent-hover px-4 py-1.5 text-[13px] font-medium"
               >
                 <Check className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save changes"}
@@ -265,12 +265,12 @@ export function CollectionDetailClient({
               value={selectedAppId}
               onChange={(e) => setSelectedAppId(e.target.value)}
               aria-label="Choose an app to add"
-              className="h-10 flex-1 min-w-[200px] rounded-full border border-line-bold bg-shell px-4 text-xs text-ink-soft"
+              className="h-10 flex-1 min-w-[200px] rounded-full border border-line-bold bg-faint px-4 text-xs text-ink-soft"
             >
-              <option value="">Add an application to this collection…</option>
+              <option value="">Add an app…</option>
               {addableApps.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} — {a.category.name}
+                  {a.name} ({a.category.name})
                 </option>
               ))}
             </select>
@@ -279,7 +279,7 @@ export function CollectionDetailClient({
               type="button"
               disabled={!selectedAppId}
               onClick={handleAddApp}
-              className="inline-flex h-10 items-center gap-1 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-1 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
               Add app
@@ -289,11 +289,11 @@ export function CollectionDetailClient({
       </div>
 
       {apps.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
-          No applications in this collection yet.
+        <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+          No apps in this collection yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
           {apps.map((app) => (
             <div key={app.id} className="relative">
               <AppCard app={app} isAuthenticated={isAuthenticated} />

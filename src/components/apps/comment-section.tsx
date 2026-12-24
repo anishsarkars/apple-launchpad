@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Flag, MessageSquare, Reply, Trash2 } from "lucide-react";
+import { Flag, Reply, Trash2 } from "lucide-react";
 import type { CommentItem, UserRole } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast-provider";
@@ -95,7 +95,7 @@ function CommentNode({
           <div className="flex items-center gap-2">
             <Link
               href={`/u/${comment.author.username}`}
-              className="text-[13.5px] font-bold text-ink-soft hover:text-ink-soft"
+              className="text-[13.5px] font-semibold text-ink-soft hover:text-ink-soft"
             >
               {comment.author.fullName}
             </Link>
@@ -162,13 +162,13 @@ function CommentNode({
               value={replyBody}
               onChange={(e) => setReplyBody(e.target.value)}
               placeholder={`Reply to ${comment.author.fullName}...`}
-              className="h-9 flex-1 rounded-full border border-line-bold bg-shell px-4 text-sm focus:border-ink-soft focus:bg-surface focus:outline-none"
+              className="h-9 flex-1 rounded-full border border-line-bold bg-faint px-4 text-sm focus:border-accent focus:bg-surface focus:outline-none"
             />
             <button
               suppressHydrationWarning
               type="submit"
               disabled={submitting || !replyBody.trim()}
-              className="h-9 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink disabled:opacity-40"
+              className="h-9 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent disabled:opacity-40"
             >
               Reply
             </button>
@@ -253,13 +253,8 @@ export function CommentSection({
   }
 
   return (
-    <section className="space-y-5 pt-6 border-t border-line-soft">
-      <div className="flex items-center gap-2">
-        <MessageSquare className="h-5 w-5 text-ink-soft" />
-        <h2 className="text-lg font-bold text-ink-soft">
-          Community Discussion
-        </h2>
-      </div>
+    <section className="space-y-5 border-t border-line pt-10">
+      <h2 className="text-2xl font-semibold tracking-[-0.025em]">Comments</h2>
 
       {viewerId ? (
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -268,38 +263,38 @@ export function CommentSection({
             rows={3}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Share your workflow, tips, or thoughtful feedback..."
-            className="w-full rounded-2xl border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-ink-soft focus:outline-none"
+            placeholder="What do you think of this app?"
+            className="w-full rounded-2xl border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-accent focus:outline-none"
           />
           <div className="flex justify-end">
             <button
               suppressHydrationWarning
               type="submit"
               disabled={submitting || body.trim().length < 2}
-              className="rounded-full bg-ink-soft px-5 py-2.5 text-xs font-semibold text-on-ink disabled:opacity-40 hover:bg-black dark:hover:bg-white"
+              className="rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-on-accent disabled:opacity-40 hover:bg-accent-hover"
             >
               {submitting ? "Posting..." : "Post comment"}
             </button>
           </div>
         </form>
       ) : (
-        <div className="rounded-2xl border border-line-bold bg-shell p-5 flex items-center justify-between gap-4">
+        <div className="rounded-2xl bg-faint p-5 flex items-center justify-between gap-4">
           <p className="text-sm text-ink-cool">
-            Sign in to share feedback or join the conversation.
+            Sign in to comment.
           </p>
           <Link
             href={`/auth/login?next=/apps/${appSlug}`}
-            className="shrink-0 rounded-full bg-ink-soft px-5 py-2 text-xs font-semibold text-on-ink"
+            className="shrink-0 rounded-full bg-accent px-5 py-2 text-[13px] font-medium text-on-accent"
           >
             Sign in
           </Link>
         </div>
       )}
 
-      <div className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface px-5">
+      <div className="divide-y divide-line">
         {comments.length === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-cool">
-            No comments yet. Start the discussion above.
+          <p className="py-4 text-sm text-ink-cool">
+            No comments yet.
           </p>
         ) : (
           comments.map((c) => (

@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       sections={(owner) => [
         {
           heading: "What we collect",
-          body: "Your name, username, email address and password (stored only in hashed form) when you register; the profile details, app listings, images, comments, votes, bookmarks and collections you add; and records of promotions you buy. Our hosting providers also log technical data such as IP addresses.",
+          body: "Your name, username, email address and password (stored only in hashed form) when you register; the profile details, app listings, images, comments, votes, bookmarks and collections you add; and records of listings you pay for. Our hosting providers also log technical data such as IP addresses.",
         },
         {
           heading: "What is public",
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
         },
         {
           heading: "How we use it",
-          body: "To run your account and listings, email you about your account and submissions, process promotions, and prevent abuse. We do not sell personal data.",
+          body: "To run your account and listings, email you about your account and submissions, process payments, and prevent abuse. We do not sell personal data.",
         },
         {
           heading: "Who processes it",
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         },
         {
           heading: "Cookies",
-          body: "We use cookies that keep you signed in, and store your theme and recent searches in your browser. We do not use advertising cookies.",
+          body: "We use cookies that keep you signed in, and store your theme in your browser. We do not use advertising cookies.",
         },
         {
           heading: "Keeping and deleting data",

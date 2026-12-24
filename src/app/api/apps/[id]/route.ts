@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { mustPayToList } from "@/lib/billing/dodo";
 import { updateAppDetails } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/utils";
@@ -32,14 +33,19 @@ export async function PATCH(
       );
     }
 
-    const result = await updateAppDetails(user, id, parsed.data);
+    const result = await updateAppDetails(
+      user,
+      id,
+      parsed.data,
+      mustPayToList(user)
+    );
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 403 });
     }
     if (result.resubmitted) {
-      after(() => emailAdminsAboutSubmission(user, result.app.name));
+      after(() => emailAdminsAboutSubmission(result.app.name));
     }
-    return NextResponse.json({ app: result.app });
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[api/apps/[id] PATCH]", err);
     return NextResponse.json({ error: "Failed to update app." }, { status: 500 });

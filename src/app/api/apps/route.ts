@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
+import { mustPayToList } from "@/lib/billing/dodo";
 import { createSubmission, queryDirectory } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { emailAdminsAboutSubmission } from "@/lib/notify";
@@ -53,15 +54,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await createSubmission(user, parsed.data);
+    const result = await createSubmission(
+      user,
+      parsed.data,
+      mustPayToList(user)
+    );
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
 
     if (result.app.status === "pending") {
-      after(() => emailAdminsAboutSubmission(user, result.app.name));
+      after(() => emailAdminsAboutSubmission(result.app.name));
     }
-    return NextResponse.json({ app: result.app }, { status: 201 });
+    return NextResponse.json(result, { status: 201 });
   } catch (err) {
     console.error("[api/apps POST]", err);
     return NextResponse.json(

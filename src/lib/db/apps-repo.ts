@@ -7,6 +7,7 @@ import {
   hydrateAppSummaries,
   mapCategoryRow,
 } from "@/lib/db/mappers";
+import { isAppPaid } from "@/lib/db/billing-repo";
 import { slugify } from "@/lib/utils";
 import type { AppSubmissionInput, AppUpdateInput } from "@/lib/validation";
 import type {
@@ -40,30 +41,14 @@ export async function getTags(): Promise<Tag[]> {
   }));
 }
 
-export async function getSidebarCounts() {
-  const db = await getDb();
-  const row = await db.get(`SELECT
-        (SELECT COUNT(*) FROM apps WHERE status = 'approved') AS total_apps,
-        (SELECT COUNT(*) FROM apps WHERE status = 'approved' AND pricing_model = 'free') AS free_apps,
-        (SELECT COUNT(*) FROM featured_apps fa JOIN apps a ON a.id = fa.app_id WHERE a.status = 'approved') AS featured_apps`) as Record<string, number>;
-
-  return {
-    totalApps: Number(row.total_apps ?? 0),
-    freeApps: Number(row.free_apps ?? 0),
-    featuredApps: Number(row.featured_apps ?? 0),
-  };
-}
-
 export async function getHomeDiscoveryData(viewerId?: string | null) {
   const db = await getDb();
 
-  // Paid promotions come first (and are labelled), then the curators' picks.
   const featuredRows = await db.all(`${BASE_APP_SELECT}
-       LEFT JOIN featured_apps fa ON fa.app_id = a.id
-       LEFT JOIN promotions p ON p.app_id = a.id AND now() BETWEEN p.starts_at AND p.ends_at
-       WHERE a.status = 'approved' AND (fa.id IS NOT NULL OR p.id IS NOT NULL)
-       ORDER BY (p.id IS NULL) ASC, p.starts_at DESC, fa.featured_order ASC, fa.featured_at DESC
-       LIMIT 8`) as Array<Record<string, unknown>>;
+       JOIN featured_apps fa ON fa.app_id = a.id
+       WHERE a.status = 'approved'
+       ORDER BY fa.featured_order ASC, fa.featured_at DESC
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
   // Rolling 7-day vote count
   const trendingRows = await db.all(`SELECT
@@ -85,13 +70,13 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
 
   const popularMacRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved'
-         AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform = 'macos')
+         AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('macos', 'universal'))
        ORDER BY a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
   const popularMobileRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved'
-         AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('iphone', 'ipad'))
+         AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('iphone', 'ipad', 'universal'))
        ORDER BY a.upvote_count DESC, a.published_at DESC
        LIMIT 6`) as Array<Record<string, unknown>>;
 
@@ -183,9 +168,14 @@ export async function queryDirectory(
 
   const platform = filters.platformFilter || filters.platform;
   if (platform && platform !== "all") {
-    if (platform === "mobile") {
+    if (platform === "ios" || platform === "macos") {
+      // Older entries can still be "universal", which means both.
+      const stored =
+        platform === "ios"
+          ? "'iphone', 'ipad', 'universal'"
+          : "'macos', 'universal'";
       where.push(
-        `EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('iphone', 'ipad'))`
+        `EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN (${stored}))`
       );
     } else {
       where.push(
@@ -368,16 +358,6 @@ export function canUserEditApp(user: UserProfile, app: AppDetail): boolean {
   return false;
 }
 
-/** The submitter or the verified developer can promote a published app. */
-export function canPromoteApp(user: UserProfile, app: AppDetail): boolean {
-  return (
-    app.status === "approved" &&
-    (app.submittedBy === user.id ||
-      (app.developerFull.ownerUserId === user.id &&
-        app.developerFull.isVerified))
-  );
-}
-
 async function findCategoryId(db: Db, idOrSlug: string) {
   const row = await db.get<{ id: string }>(
     "SELECT id FROM categories WHERE id::text = ? OR slug = ?",
@@ -421,9 +401,9 @@ async function replaceTags(db: Db, appId: string, tags: string[]) {
   }
 }
 
-async function notifyAdminsOfSubmission(
+export async function notifyAdminsOfSubmission(
   db: Db,
-  user: UserProfile,
+  user: { fullName: string; username: string },
   appName: string
 ) {
   await db.run(
@@ -439,8 +419,14 @@ async function notifyAdminsOfSubmission(
 
 export async function createSubmission(
   user: UserProfile,
-  input: AppSubmissionInput
-): Promise<{ app: AppDetail } | { error: string }> {
+  input: AppSubmissionInput,
+  mustPay: boolean
+): Promise<
+  { app: AppDetail; paymentRequired: boolean } | { error: string }
+> {
+  // An unpaid app waits as a draft; the payment webhook sends it to review.
+  const paymentRequired = mustPay && input.submitMode === "pending";
+  const status = paymentRequired ? "draft" : input.submitMode;
   const db = await getDb();
 
   const duplicate = await db.get<{ name: string }>(
@@ -501,7 +487,7 @@ export async function createSubmission(
         input.appStoreUrl || null,
         input.macAppStoreUrl || null,
         input.version || null,
-        input.submitMode,
+        status,
       ]
     );
     await replacePlatforms(tx, appId, input.platforms);
@@ -509,21 +495,25 @@ export async function createSubmission(
     await tx.run(
       `INSERT INTO submissions (app_id, submitter_id, status, submission_notes)
        VALUES (?, ?, ?, ?)`,
-      [appId, user.id, input.submitMode, input.submissionNotes]
+      [appId, user.id, status, input.submissionNotes]
     );
-    if (input.submitMode === "pending") {
+    if (status === "pending") {
       await notifyAdminsOfSubmission(tx, user, input.name);
     }
   });
 
-  return { app: (await getAppById(appId, user.id))! };
+  return { app: (await getAppById(appId, user.id))!, paymentRequired };
 }
 
 export async function updateAppDetails(
   actor: UserProfile,
   appId: string,
-  input: AppUpdateInput
-): Promise<{ app: AppDetail; resubmitted: boolean } | { error: string }> {
+  input: AppUpdateInput,
+  mustPay: boolean
+): Promise<
+  | { app: AppDetail; resubmitted: boolean; paymentRequired: boolean }
+  | { error: string }
+> {
   const db = await getDb();
   const existing = await getAppById(appId, actor.id);
   if (!existing) return { error: "Application not found." };
@@ -537,11 +527,19 @@ export async function updateAppDetails(
   if (!categoryId) return { error: "Selected category not found." };
 
   // Saving a draft or a rejected app can send it (back) to review. Every other
-  // status only changes through an administrator.
+  // status only changes through an administrator. A rejected app was already
+  // paid for; a draft may not be.
   const canResubmit =
     existing.status === "draft" || existing.status === "rejected";
+  const paymentRequired =
+    mustPay &&
+    existing.status === "draft" &&
+    input.submitMode === "pending" &&
+    !(await isAppPaid(appId));
   const nextStatus =
-    canResubmit && input.submitMode ? input.submitMode : existing.status;
+    canResubmit && input.submitMode && !paymentRequired
+      ? input.submitMode
+      : existing.status;
   const resubmitted = canResubmit && nextStatus === "pending";
   const optional = (next: string | undefined, current: string | null) =>
     next === undefined ? current : next || null;
@@ -585,7 +583,7 @@ export async function updateAppDetails(
     }
   });
 
-  return { app: (await getAppById(appId, actor.id))!, resubmitted };
+  return { app: (await getAppById(appId, actor.id))!, resubmitted, paymentRequired };
 }
 
 

@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [{ source: "/search", destination: "/directory", permanent: true }];
+  },
   async headers() {
     return [
       {

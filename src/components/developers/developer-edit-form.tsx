@@ -51,7 +51,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
         suppressHydrationWarning
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-soft hover:border-ink-soft"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft"
       >
         <Edit3 className="h-3.5 w-3.5" />
         Edit developer profile
@@ -60,11 +60,11 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
       {open && (
         <form
           onSubmit={handleSubmit}
-          className="mt-4 rounded-2xl border border-line-soft bg-shell p-5 space-y-3"
+          className="mt-4 rounded-2xl border border-line-soft bg-faint p-5 space-y-3"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 Name
               </label>
               <input
@@ -77,7 +77,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 Website URL
               </label>
               <input
@@ -90,7 +90,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-ink-soft mb-1">
+            <label className="block text-[13px] font-medium text-ink-soft mb-1">
               Description
             </label>
             <textarea
@@ -103,7 +103,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 X / Twitter URL
               </label>
               <input
@@ -115,7 +115,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <label className="block text-[13px] font-medium text-ink-soft mb-1">
                 GitHub URL
               </label>
               <input
@@ -132,7 +132,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               suppressHydrationWarning
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full border border-line-bold bg-surface px-4 py-1.5 text-xs font-semibold"
+              className="rounded-full border border-line-bold bg-surface px-4 py-1.5 text-[13px] font-medium"
             >
               Cancel
             </button>
@@ -140,7 +140,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               suppressHydrationWarning
               type="submit"
               disabled={saving}
-              className="rounded-full bg-ink-soft text-on-ink hover:bg-ink-hover px-5 py-1.5 text-xs font-bold"
+              className="rounded-full bg-accent text-on-accent hover:bg-accent-hover px-5 py-1.5 text-[13px] font-medium"
             >
               {saving ? "Saving..." : "Save"}
             </button>

@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getDodo, isBillingConfigured } from "@/lib/billing/dodo";
 import { failOrder, fulfilOrder, refundOrder } from "@/lib/db";
+import { emailAdminsAboutSubmission } from "@/lib/notify";
 
 type WebhookEvent = ReturnType<
   ReturnType<typeof getDodo>["webhooks"]["unwrap"]
@@ -35,8 +36,12 @@ export async function POST(request: Request) {
         amount: payment.total_amount,
         currency: payment.currency,
       });
-      if (result === "unknown_order") {
-        console.error("[webhooks/dodo] paid order not found", orderId);
+      if (result.outcome === "submitted") {
+        after(() => emailAdminsAboutSubmission(result.appName));
+      } else if (result.outcome !== "already_handled") {
+        console.error(
+          `[webhooks/dodo] payment ${payment.payment_id}: ${result.outcome}`
+        );
       }
       break;
     }
