@@ -4,7 +4,7 @@ import { RightSidebar } from "@/components/layout/right-sidebar";
 
 export async function RightSidebarServer() {
   await io();
-  const data = getRightSidebarData();
+  const data = await getRightSidebarData();
   return <RightSidebar data={data} />;
 }
 

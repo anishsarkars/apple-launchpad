@@ -10,6 +10,7 @@ import type {
   PricingModel,
 } from "@/lib/types";
 import { PLATFORM_LABELS, PRICING_LABELS } from "@/lib/utils";
+import { shrinkImage } from "@/lib/images";
 import { useToast } from "@/components/ui/toast-provider";
 
 const STEPS = [
@@ -29,6 +30,11 @@ export function AppSubmissionWizard({
   existingApp?: AppDetail;
 }) {
   const { showToast } = useToast();
+  // Drafts and rejected apps still have to go (back) to review.
+  const canSubmit =
+    mode === "create" ||
+    existingApp?.status === "draft" ||
+    existingApp?.status === "rejected";
   const [step, setStep] = useState(0);
 
   const [name, setName] = useState(existingApp?.name ?? "");
@@ -93,10 +99,10 @@ export function AppSubmissionWizard({
     folder: "icons" | "screenshots"
   ): Promise<string | null> {
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", await shrinkImage(file));
     fd.append("folder", folder);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       showToast(data.error || "Image upload failed.", "error");
       return null;
@@ -114,6 +120,8 @@ export function AppSubmissionWizard({
         setIconUrl(url);
         showToast("App icon uploaded.", "success");
       }
+    } catch {
+      showToast("Network error while uploading.", "error");
     } finally {
       setUploadingIcon(false);
     }
@@ -126,11 +134,16 @@ export function AppSubmissionWizard({
     if (files.length === 0) return;
     setUploadingShot(true);
     try {
+      let uploaded = 0;
       for (const file of files.slice(0, 8 - screenshots.length)) {
         const url = await uploadImage(file, "screenshots");
-        if (url) setScreenshots((prev) => [...prev, url]);
+        if (!url) continue;
+        setScreenshots((prev) => [...prev, url]);
+        uploaded++;
       }
-      showToast("Screenshot(s) uploaded.", "success");
+      if (uploaded > 0) showToast("Screenshots uploaded.", "success");
+    } catch {
+      showToast("Network error while uploading.", "error");
     } finally {
       setUploadingShot(false);
     }
@@ -218,7 +231,7 @@ export function AppSubmissionWizard({
           version,
           tags: parsedTags,
           submissionNotes,
-          submitMode,
+          ...(canSubmit && { submitMode }),
         }),
       });
 
@@ -234,7 +247,7 @@ export function AppSubmissionWizard({
         name: data.app.name,
       });
       showToast(
-        mode === "edit"
+        !canSubmit
           ? "Application details updated."
           : submitMode === "draft"
             ? "Saved as draft."
@@ -255,17 +268,17 @@ export function AppSubmissionWizard({
           <Check className="h-6 w-6" />
         </div>
         <h2 className="text-xl font-bold text-ink-soft">
-          {mode === "edit"
+          {!canSubmit
             ? `${submittedApp.name} updated`
             : submittedApp.status === "draft"
               ? `${submittedApp.name} saved as draft`
               : `${submittedApp.name} submitted for review`}
         </h2>
         <p className="mx-auto max-w-md text-sm text-ink-cool">
-          {mode === "edit"
+          {!canSubmit
             ? "Your changes have been saved."
             : submittedApp.status === "pending"
-              ? "Platform administrators have been notified. Once approved, your app will appear in the public directory."
+              ? "Our team will review it. Once approved, your app will appear in the public directory."
               : "You can finish and submit your draft anytime from My Submissions."}
         </p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
@@ -719,7 +732,7 @@ export function AppSubmissionWizard({
             </button>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {mode === "create" && (
+              {canSubmit && (
                 <button
                   suppressHydrationWarning
                   type="button"
@@ -739,9 +752,9 @@ export function AppSubmissionWizard({
               >
                 {submitting
                   ? "Saving..."
-                  : mode === "edit"
-                    ? "Save Changes"
-                    : "Submit for Review"}
+                  : canSubmit
+                    ? "Submit for Review"
+                    : "Save Changes"}
               </button>
             </div>
           )}

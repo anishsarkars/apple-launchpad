@@ -34,7 +34,7 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local sqlite database & user uploads
+# local database & user uploads
 /.data/
 /public/uploads/
 

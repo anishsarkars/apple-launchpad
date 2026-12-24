@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { addAppToCollection, removeAppFromCollection } from "@/lib/db";
+import { isUuid } from "@/lib/utils";
 
-const bodySchema = z.object({ appId: z.string().min(1) });
+const bodySchema = z.object({ appId: z.uuid() });
 
 export async function POST(
   request: Request,
@@ -15,12 +16,15 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const parsed = bodySchema.safeParse(await request.json());
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "appId is required." }, { status: 400 });
   }
 
-  const result = addAppToCollection(user, id, parsed.data.appId);
+  const result = await addAppToCollection(user, id, parsed.data.appId);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 403 });
   }
@@ -37,12 +41,15 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const parsed = bodySchema.safeParse(await request.json());
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "appId is required." }, { status: 400 });
   }
 
-  const result = removeAppFromCollection(user, id, parsed.data.appId);
+  const result = await removeAppFromCollection(user, id, parsed.data.appId);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 403 });
   }

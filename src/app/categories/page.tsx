@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 async function CategoriesGrid() {
   await io();
-  const categories = getCategories();
+  const categories = await getCategories();
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

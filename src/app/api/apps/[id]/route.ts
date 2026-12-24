@@ -1,6 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { updateAppDetails } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/utils";
+import { emailAdminsAboutSubmission } from "@/lib/notify";
 import { appUpdateSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -12,9 +15,15 @@ export async function PATCH(
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const limited = await rateLimit(`edit:${user.id}`, 60, 3600);
+  if (limited) return limited;
+
   const { id } = await context.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = appUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -23,9 +32,12 @@ export async function PATCH(
       );
     }
 
-    const result = updateAppDetails(user, id, parsed.data);
+    const result = await updateAppDetails(user, id, parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 403 });
+    }
+    if (result.resubmitted) {
+      after(() => emailAdminsAboutSubmission(user, result.app.name));
     }
     return NextResponse.json({ app: result.app });
   } catch (err) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/rate-limit";
 import { saveValidatedImageUpload } from "@/lib/storage/upload";
 
 export async function POST(request: Request) {
@@ -7,6 +8,9 @@ export async function POST(request: Request) {
   if (!user) {
     return NextResponse.json({ error: "Sign in to upload images." }, { status: 401 });
   }
+
+  const limited = await rateLimit(`upload:${user.id}`, 60, 3600);
+  if (limited) return limited;
 
   try {
     const formData = await request.formData();

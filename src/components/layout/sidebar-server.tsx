@@ -6,9 +6,9 @@ import { Sidebar } from "@/components/layout/sidebar";
 export async function SidebarServer() {
   await io();
   const user = await getCurrentUser();
-  const categories = getCategories();
-  const counts = getSidebarCounts();
-  const notifications = user ? getNotifications(user.id) : [];
+  const categories = await getCategories();
+  const counts = await getSidebarCounts();
+  const notifications = user ? await getNotifications(user.id) : [];
 
   return (
     <Sidebar

@@ -42,7 +42,7 @@ async function SubmitLoader() {
     );
   }
 
-  const categories = getCategories();
+  const categories = await getCategories();
   return <AppSubmissionWizard categories={categories} mode="create" />;
 }
 

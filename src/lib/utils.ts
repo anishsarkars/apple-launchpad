@@ -61,3 +61,20 @@ export function getExternalDomain(url: string): string {
 export function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 }
+
+/** Only allows paths on this site, so links cannot redirect elsewhere. */
+export function safeNextPath(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/")) return "/";
+  try {
+    const url = new URL(next, "http://localhost");
+    return url.origin === "http://localhost"
+      ? `${url.pathname}${url.search}${url.hash}`
+      : "/";
+  } catch {
+    return "/";
+  }
+}
+
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}

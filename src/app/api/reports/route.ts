@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createReport } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { reportCreateSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -12,8 +13,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const limited = await rateLimit(`report:${user.id}`, 10, 3600);
+  if (limited) return limited;
+
   try {
-    const parsed = reportCreateSchema.safeParse(await request.json());
+    const parsed = reportCreateSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Invalid report details." },
@@ -21,7 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = createReport(user.id, parsed.data);
+    const result = await createReport(user.id, parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }

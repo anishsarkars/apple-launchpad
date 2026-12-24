@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getAdminReports, resolveReportByAdmin } from "@/lib/db";
+import { adminReportUpdateSchema } from "@/lib/validation";
 
 export async function GET() {
   await io();
@@ -9,7 +10,7 @@ export async function GET() {
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
-  return NextResponse.json({ reports: getAdminReports() });
+  return NextResponse.json({ reports: await getAdminReports() });
 }
 
 export async function PATCH(request: Request) {
@@ -18,19 +19,18 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const body = await request.json();
-  if (!body.reportId || !body.status) {
+  const parsed = adminReportUpdateSchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "reportId and status are required." },
+      { error: parsed.error.issues[0]?.message || "Invalid request." },
       { status: 400 }
     );
   }
 
-  const result = resolveReportByAdmin(user.id, body.reportId, {
-    status: body.status,
-    resolutionNote: body.resolutionNote,
-    removeTarget: Boolean(body.removeTarget),
-  });
+  const { reportId, ...resolution } = parsed.data;
+  const result = await resolveReportByAdmin(user.id, reportId, resolution);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 404 });
   }

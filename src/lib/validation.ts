@@ -9,7 +9,7 @@ export const PRICING_MODELS = [
   "free_trial",
 ] as const;
 
-const safeUrlSchema = z
+export const safeUrlSchema = z
   .string()
   .trim()
   .url("Please enter a valid URL including https://")
@@ -18,7 +18,7 @@ const safeUrlSchema = z
     "URL must start with https:// or http://"
   );
 
-const assetOrUrlSchema = z
+export const assetOrUrlSchema = z
   .string()
   .trim()
   .min(1, "Asset path or URL is required")
@@ -109,9 +109,14 @@ export const appSubmissionSchema = z.object({
   submitMode: z.enum(["draft", "pending"]).default("pending"),
 });
 
+// Fields with a default need an override, or a partial update would reset them.
 export const appUpdateSchema = appSubmissionSchema.partial().extend({
-  name: z.string().trim().min(2).max(80).optional(),
+  tags: appSubmissionSchema.shape.tags.unwrap().optional(),
+  submitMode: z.enum(["draft", "pending"]).optional(),
 });
+
+export type AppSubmissionInput = z.infer<typeof appSubmissionSchema>;
+export type AppUpdateInput = z.infer<typeof appUpdateSchema>;
 
 export const commentCreateSchema = z.object({
   body: z
@@ -119,7 +124,7 @@ export const commentCreateSchema = z.object({
     .trim()
     .min(2, "Comment cannot be empty")
     .max(2000, "Comment cannot exceed 2000 characters"),
-  parentId: z.string().trim().optional().nullable(),
+  parentId: z.uuid().optional().nullable(),
 });
 
 export const collectionCreateSchema = z.object({
@@ -137,8 +142,64 @@ export const collectionUpdateSchema = z.object({
 
 export const reportCreateSchema = z.object({
   targetType: z.enum(["app", "comment"]),
-  targetAppId: z.string().trim().optional().nullable(),
-  targetCommentId: z.string().trim().optional().nullable(),
+  targetAppId: z.uuid().optional().nullable(),
+  targetCommentId: z.uuid().optional().nullable(),
   reason: z.string().trim().min(3).max(120),
   details: z.string().trim().max(1000).optional().default(""),
+});
+
+const id = z.uuid("A valid id is required.");
+
+export const adminAppActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.enum(["approve", "reject", "unpublish"]),
+    appId: id,
+    reviewerNotes: z.string().trim().max(2000).default(""),
+  }),
+  z.object({
+    action: z.literal("feature"),
+    appId: id,
+    featured: z.boolean(),
+    editorialNote: z.string().trim().max(500).default(""),
+  }),
+  z.object({
+    action: z.literal("hidden_gem"),
+    appId: id,
+    isHiddenGem: z.boolean(),
+  }),
+  z.object({
+    action: z.literal("verify_metadata"),
+    appId: id,
+    priceDisplay: z.string().trim().max(60).optional(),
+    isPriceVerified: z.boolean().optional(),
+    version: z.string().trim().max(30).optional(),
+  }),
+]);
+
+export const adminUserUpdateSchema = z.object({
+  userId: id,
+  role: z.enum(["user", "developer", "admin"]).optional(),
+  status: z.enum(["active", "suspended"]).optional(),
+});
+
+export const adminReportUpdateSchema = z.object({
+  reportId: id,
+  status: z.enum(["resolved", "dismissed"]),
+  resolutionNote: z.string().trim().max(1000).optional(),
+  removeTarget: z.boolean().default(false),
+});
+
+const taxonomyName = z.string().trim().min(1, "Name is required.").max(60);
+const taxonomyDescription = z.string().trim().max(300).optional();
+
+export const adminTaxonomyCreateSchema = z.object({
+  kind: z.enum(["category", "tag"]),
+  name: taxonomyName,
+  description: taxonomyDescription,
+});
+
+export const adminCategoryUpdateSchema = z.object({
+  id,
+  name: taxonomyName,
+  description: taxonomyDescription,
 });

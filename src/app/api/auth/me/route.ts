@@ -7,7 +7,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ user: null, unreadCount: 0 });
   }
-  const notifications = getNotifications(user.id);
+  const notifications = await getNotifications(user.id);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   return NextResponse.json({ user, unreadCount });
 }

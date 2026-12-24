@@ -3,9 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["node:sqlite"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  // Files the embedded demo database reads at run time.
   outputFileTracingIncludes: {
-    "/**": ["./db/migrations/**/*"],
+    "/**": [
+      "./supabase/migrations/**/*",
+      "./db/**/*",
+      "./node_modules/@electric-sql/pglite/dist/*.{wasm,data}",
+    ],
   },
   images: {
     unoptimized: true,
@@ -17,6 +22,18 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
   },
 };
 

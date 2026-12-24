@@ -9,7 +9,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ notifications: [] });
   }
-  return NextResponse.json({ notifications: getNotifications(user.id) });
+  return NextResponse.json({ notifications: await getNotifications(user.id) });
 }
 
 export async function POST() {
@@ -17,6 +17,6 @@ export async function POST() {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  markNotificationsRead(user.id);
+  await markNotificationsRead(user.id);
   return NextResponse.json({ ok: true });
 }

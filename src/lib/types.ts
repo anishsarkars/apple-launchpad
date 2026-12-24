@@ -104,6 +104,8 @@ export interface AppSummary {
   isPriceVerified: boolean;
   status: AppStatus;
   isFeatured: boolean;
+  /** Has a paid promotion running now. */
+  isPromoted: boolean;
   isHiddenGem: boolean;
   isDemo: boolean;
   upvoteCount: number;

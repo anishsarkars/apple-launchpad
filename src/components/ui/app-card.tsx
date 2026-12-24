@@ -138,6 +138,11 @@ export function AppCard({
                   {app.name}
                 </Link>
               </h3>
+              {app.isPromoted && (
+                <span className="rounded border border-line bg-faint px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                  Promoted
+                </span>
+              )}
               {app.isDemo && (
                 <span className="rounded border border-line bg-faint px-1.5 py-0.5 text-[10px] font-medium text-ink-faint">
                   Demo

@@ -1,27 +1,8 @@
 -- ============================================================================
--- Launchpad — Supabase Seed Data (Categories, Tags, Demo Developers & Apps)
--- Run after 0001_initial_schema.sql and 0002_rls_and_storage.sql
+-- Launchpad — Supabase Seed Data (optional demo tags, developers & apps)
+-- Run after the migrations. Categories come from migration 0003
 -- Safe cleanup available via supabase/remove_demo_data.sql
 -- ============================================================================
-
-insert into public.categories (slug, name, description, sort_order) values
-  ('productivity', 'Productivity', 'Task managers, launchers, calendars, and focus tools.', 1),
-  ('developer-tools', 'Developer Tools', 'Editors, terminals, API clients, and native Apple dev utilities.', 2),
-  ('design', 'Design', 'Vector graphics, UI prototyping, color, and typography tools.', 3),
-  ('utilities', 'Utilities', 'Menu bar helpers, window managers, and everyday essentials.', 4),
-  ('ai', 'AI', 'On-device ML and thoughtful AI assistants built for Apple Silicon.', 5),
-  ('photography', 'Photography', 'Manual cameras, RAW editors, and photo library tools.', 6),
-  ('video-audio', 'Video & Audio', 'Media players, podcast tools, and audio recorders.', 7),
-  ('finance', 'Finance', 'Personal budgeting, expense tracking, and portfolio apps.', 8),
-  ('education', 'Education', 'Flashcards, language learning, and reference apps.', 9),
-  ('lifestyle', 'Lifestyle', 'Travel, weather, cooking, and intentional living.', 10),
-  ('health-fitness', 'Health & Fitness', 'Workout tracking, sleep, mindfulness, and HealthKit companions.', 11),
-  ('communication', 'Communication', 'Social clients, email, and messaging apps.', 12),
-  ('entertainment', 'Entertainment', 'Reading, podcasts, music, and indie media.', 13),
-  ('security-privacy', 'Security & Privacy', 'Firewalls, password managers, and privacy utilities.', 14),
-  ('writing', 'Writing', 'Markdown editors, journals, and distraction-free notebooks.', 15),
-  ('other', 'Other', 'Unique applications that defy neat categories.', 16)
-on conflict (slug) do nothing;
 
 insert into public.tags (slug, name) values
   ('swiftui', 'SwiftUI'),

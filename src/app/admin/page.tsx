@@ -45,14 +45,14 @@ async function AdminLoader() {
 
   return (
     <AdminDashboardClient
-      initialOverview={getAdminOverview()}
-      initialApps={getAdminAllApps()}
-      initialUsers={getAdminUsers()}
-      initialReports={getAdminReports()}
-      initialCategories={getCategories()}
-      initialTags={getTags()}
-      initialCollections={getCollections(user.id)}
-      initialHomepageConfig={getHomepageConfig()}
+      initialOverview={await getAdminOverview()}
+      initialApps={await getAdminAllApps()}
+      initialUsers={await getAdminUsers()}
+      initialReports={await getAdminReports()}
+      initialCategories={await getCategories()}
+      initialTags={await getTags()}
+      initialCollections={await getCollections(user.id)}
+      initialHomepageConfig={await getHomepageConfig()}
     />
   );
 }

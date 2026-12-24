@@ -65,9 +65,9 @@ function DiscoverySection({
 async function HomeDiscoveryContent() {
   await io();
   const user = await getCurrentUser();
-  const data = getHomeDiscoveryData(user?.id);
-  const config = getHomepageConfig();
-  const counts = getSidebarCounts();
+  const data = await getHomeDiscoveryData(user?.id);
+  const config = await getHomepageConfig();
+  const counts = await getSidebarCounts();
   const isAuth = Boolean(user);
 
   return (

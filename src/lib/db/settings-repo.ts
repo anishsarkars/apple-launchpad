@@ -1,5 +1,5 @@
 import "server-only";
-import { getSqliteDb } from "@/lib/db/sqlite";
+import { getDb } from "@/lib/db/client";
 
 export interface HomepageSectionsConfig {
   showFeatured: boolean;
@@ -21,25 +21,17 @@ const DEFAULT_CONFIG: HomepageSectionsConfig = {
   showCollections: true,
 };
 
-export function getHomepageConfig(): HomepageSectionsConfig {
-  const db = getSqliteDb();
-  const row = db
-    .prepare("SELECT value FROM site_settings WHERE key = 'homepage_sections'")
-    .get() as { value: string } | undefined;
+export async function getHomepageConfig(): Promise<HomepageSectionsConfig> {
+  const db = await getDb();
+  const row = await db.get("SELECT value FROM site_settings WHERE key = 'homepage_sections'") as { value: Partial<HomepageSectionsConfig> } | undefined;
   if (!row) return DEFAULT_CONFIG;
-  try {
-    return { ...DEFAULT_CONFIG, ...JSON.parse(row.value) };
-  } catch {
-    return DEFAULT_CONFIG;
-  }
+  return { ...DEFAULT_CONFIG, ...row.value };
 }
 
-export function updateHomepageConfig(config: HomepageSectionsConfig) {
-  const db = getSqliteDb();
+export async function updateHomepageConfig(config: HomepageSectionsConfig) {
+  const db = await getDb();
   const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO site_settings (key, value, updated_at)
+  await db.run(`INSERT INTO site_settings (key, value, updated_at)
      VALUES ('homepage_sections', ?, ?)
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
-  ).run(JSON.stringify(config), now);
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [JSON.stringify(config), now]);
 }

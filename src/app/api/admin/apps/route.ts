@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -9,6 +9,15 @@ import {
   setAppHiddenGem,
   verifyAppMetadata,
 } from "@/lib/db";
+import { emailSubmitterAboutReview } from "@/lib/notify";
+import { isUuid } from "@/lib/utils";
+import { adminAppActionSchema } from "@/lib/validation";
+
+const DECISIONS = {
+  approve: "approved",
+  reject: "rejected",
+  unpublish: "unpublished",
+} as const;
 
 export async function GET() {
   await io();
@@ -16,7 +25,7 @@ export async function GET() {
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
-  return NextResponse.json({ apps: getAdminAllApps() });
+  return NextResponse.json({ apps: await getAdminAllApps() });
 }
 
 export async function PATCH(request: Request) {
@@ -25,57 +34,49 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const body = await request.json();
-  const { appId, action } = body as { appId: string; action: string };
-  if (!appId) {
-    return NextResponse.json({ error: "appId is required." }, { status: 400 });
-  }
-
-  if (action === "approve" || action === "reject" || action === "unpublish") {
-    const decision =
-      action === "approve"
-        ? "approved"
-        : action === "reject"
-          ? "rejected"
-          : "unpublished";
-    const result = reviewAppSubmission(
-      user.id,
-      appId,
-      decision,
-      String(body.reviewerNotes || "")
+  const parsed = adminAppActionSchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid request." },
+      { status: 400 }
     );
-    if ("error" in result) {
-      return NextResponse.json({ error: result.error }, { status: 404 });
+  }
+  const input = parsed.data;
+
+  switch (input.action) {
+    case "feature":
+      await setAppFeatured(
+        user.id,
+        input.appId,
+        input.featured,
+        input.editorialNote
+      );
+      break;
+    case "hidden_gem":
+      await setAppHiddenGem(input.appId, input.isHiddenGem);
+      break;
+    case "verify_metadata":
+      await verifyAppMetadata(input.appId, input);
+      break;
+    default: {
+      const decision = DECISIONS[input.action];
+      const result = await reviewAppSubmission(
+        user.id,
+        input.appId,
+        decision,
+        input.reviewerNotes
+      );
+      if ("error" in result) {
+        return NextResponse.json({ error: result.error }, { status: 404 });
+      }
+      after(() =>
+        emailSubmitterAboutReview(input.appId, decision, input.reviewerNotes)
+      );
     }
-    return NextResponse.json({ ok: true });
   }
-
-  if (action === "feature") {
-    setAppFeatured(
-      user.id,
-      appId,
-      Boolean(body.featured),
-      String(body.editorialNote || "")
-    );
-    return NextResponse.json({ ok: true });
-  }
-
-  if (action === "hidden_gem") {
-    setAppHiddenGem(appId, Boolean(body.isHiddenGem));
-    return NextResponse.json({ ok: true });
-  }
-
-  if (action === "verify_metadata") {
-    verifyAppMetadata(appId, {
-      priceDisplay: body.priceDisplay,
-      isPriceVerified: body.isPriceVerified,
-      version: body.version,
-      status: body.status,
-    });
-    return NextResponse.json({ ok: true });
-  }
-
-  return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
@@ -86,10 +87,10 @@ export async function DELETE(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const appId = searchParams.get("appId");
-  if (!appId) {
+  if (!appId || !isUuid(appId)) {
     return NextResponse.json({ error: "appId is required." }, { status: 400 });
   }
 
-  deleteAppByAdmin(appId);
+  await deleteAppByAdmin(appId);
   return NextResponse.json({ ok: true });
 }

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 async function CollectionsLoader() {
   await io();
   const user = await getCurrentUser();
-  const collections = getCollections(user?.id);
+  const collections = await getCollections(user?.id);
 
   return (
     <CollectionsClient

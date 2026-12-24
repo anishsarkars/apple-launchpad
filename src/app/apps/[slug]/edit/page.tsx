@@ -20,7 +20,7 @@ async function EditAppLoader({
   const user = await getCurrentUser();
   if (!user) redirect(`/auth/login?next=/apps/${slug}/edit`);
 
-  const app = getAppBySlug(slug, user);
+  const app = await getAppBySlug(slug, user);
   if (!app) notFound();
   if (!canUserEditApp(user, app)) {
     return (
@@ -32,7 +32,7 @@ async function EditAppLoader({
 
   return (
     <AppSubmissionWizard
-      categories={getCategories()}
+      categories={await getCategories()}
       mode="edit"
       existingApp={app}
     />
