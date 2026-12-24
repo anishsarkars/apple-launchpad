@@ -1,8 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { io } from "next/cache";
-import { getSqliteDb } from "@/lib/db/sqlite";
-import { isSupabaseConfigured } from "@/lib/config";
+import { getDb } from "@/lib/db/client";
+import { getAdminEmails, isSupabaseConfigured } from "@/lib/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   signSessionToken,
@@ -10,6 +11,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "@/lib/auth/crypto";
+import { isUuid } from "@/lib/utils";
 import type { UserProfile } from "@/lib/types";
 
 export const SESSION_COOKIE_NAME = "launchpad_session";
@@ -32,60 +34,45 @@ function mapRowToProfile(row: Record<string, unknown>): UserProfile {
   };
 }
 
-export async function getCurrentUser(): Promise<UserProfile | null> {
+async function getSignedInUserId(): Promise<string | null> {
   if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createSupabaseServerClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-        if (profile && profile.status === "active") {
-          return mapRowToProfile(profile);
-        }
-      }
-    } catch {
-      return null;
-    }
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return null;
+    await promoteConfiguredAdmin(data.user);
+    return data.user.id;
   }
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  return (token && verifySessionToken(token)?.sub) || null;
+}
 
+/** Gives the site owner admin rights through ADMIN_EMAILS. */
+async function promoteConfiguredAdmin(user: {
+  id: string;
+  email?: string;
+  email_confirmed_at?: string;
+}) {
+  if (!user.email || !user.email_confirmed_at) return;
+  if (!getAdminEmails().includes(user.email.toLowerCase())) return;
+  const db = await getDb();
+  await db.run(
+    "UPDATE profiles SET role = 'admin' WHERE id = ? AND role <> 'admin'",
+    [user.id]
+  );
+}
+
+/** Cached per request, because layouts and pages both ask for the user. */
+export const getCurrentUser = cache(async (): Promise<UserProfile | null> => {
   await io();
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
-
-  const payload = verifySessionToken(token);
-  if (!payload) return null;
-
-  const db = getSqliteDb();
-  const row = db
-    .prepare("SELECT * FROM users WHERE id = ? AND status = 'active'")
-    .get(payload.sub) as Record<string, unknown> | undefined;
-
-  if (!row) return null;
-  return mapRowToProfile(row);
-}
-
-export async function requireUser(): Promise<UserProfile> {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new Error("UNAUTHORIZED");
-  }
-  return user;
-}
-
-export async function requireAdmin(): Promise<UserProfile> {
-  const user = await requireUser();
-  if (user.role !== "admin") {
-    throw new Error("FORBIDDEN");
-  }
-  return user;
-}
+  const userId = await getSignedInUserId();
+  if (!userId || !isUuid(userId)) return null;
+  const db = await getDb();
+  const row = await db.get(
+    "SELECT * FROM profiles WHERE id = ? AND status = 'active'",
+    [userId]
+  );
+  return row ? mapRowToProfile(row) : null;
+});
 
 export async function setLocalSessionCookie(userId: string, role: string) {
   const token = signSessionToken(userId, role);
@@ -104,67 +91,61 @@ export async function clearLocalSessionCookie() {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
-export function authenticateLocalCredentials(
+export async function authenticateLocalCredentials(
   email: string,
   password: string
-): { user: UserProfile } | { error: string } {
-  const db = getSqliteDb();
-  const row = db
-    .prepare("SELECT * FROM users WHERE lower(email) = lower(?)")
-    .get(email) as Record<string, unknown> | undefined;
-
-  if (!row || !row.password_hash) {
+): Promise<{ user: UserProfile } | { error: string }> {
+  const db = await getDb();
+  const row = await db.get(
+    `SELECT p.*, u.encrypted_password
+     FROM profiles p JOIN auth.users u ON u.id = p.id
+     WHERE lower(u.email) = lower(?)`,
+    [email]
+  );
+  if (
+    !row?.encrypted_password ||
+    !verifyPassword(password, String(row.encrypted_password))
+  ) {
     return { error: "Invalid email or password." };
   }
   if (row.status === "suspended") {
     return { error: "This account has been suspended." };
   }
-  const ok = verifyPassword(password, String(row.password_hash));
-  if (!ok) {
-    return { error: "Invalid email or password." };
-  }
   return { user: mapRowToProfile(row) };
 }
 
-export function registerLocalUser(input: {
+export async function registerLocalUser(input: {
   email: string;
   password: string;
   fullName: string;
   username: string;
-}): { user: UserProfile } | { error: string } {
-  const db = getSqliteDb();
-  const existingEmail = db
-    .prepare("SELECT id FROM users WHERE lower(email) = lower(?)")
-    .get(input.email);
-  if (existingEmail) {
+}): Promise<{ user: UserProfile } | { error: string }> {
+  const db = await getDb();
+  if (
+    await db.get("SELECT 1 FROM auth.users WHERE lower(email) = lower(?)", [
+      input.email,
+    ])
+  ) {
     return { error: "An account with this email already exists." };
   }
-  const existingUsername = db
-    .prepare("SELECT id FROM users WHERE lower(username) = lower(?)")
-    .get(input.username);
-  if (existingUsername) {
+  if (
+    await db.get("SELECT 1 FROM profiles WHERE username = ?", [input.username])
+  ) {
     return { error: "That username is already taken." };
   }
 
-  const id = `usr-${crypto.randomUUID()}`;
-  const passwordHash = hashPassword(input.password);
-  const now = new Date().toISOString();
-
-  db.prepare(
-    `INSERT INTO users (id, email, password_hash, username, full_name, role, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'user', 'active', ?, ?)`
-  ).run(
-    id,
-    input.email.toLowerCase(),
-    passwordHash,
-    input.username.toLowerCase(),
-    input.fullName,
-    now,
-    now
+  // A database trigger creates the profile, as it does on Supabase.
+  const created = await db.get<{ id: string }>(
+    `INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data)
+     VALUES (?, ?, ?) RETURNING id`,
+    [
+      input.email,
+      hashPassword(input.password),
+      JSON.stringify({ username: input.username, full_name: input.fullName }),
+    ]
   );
-
-  const row = db
-    .prepare("SELECT * FROM users WHERE id = ?")
-    .get(id) as Record<string, unknown>;
-  return { user: mapRowToProfile(row) };
+  const row = await db.get("SELECT * FROM profiles WHERE id = ?", [
+    created!.id,
+  ]);
+  return { user: mapRowToProfile(row!) };
 }

@@ -9,10 +9,13 @@ import {
   Edit3,
   Globe,
   Info,
+  Megaphone,
   Sparkles,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isBillingConfigured } from "@/lib/billing/dodo";
 import {
+  canPromoteApp,
   canUserEditApp,
   getAppBySlug,
   getCollections,
@@ -38,7 +41,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await io();
   const { slug } = await params;
-  const app = getAppBySlug(slug);
+  const app = await getAppBySlug(slug);
   if (!app) {
     return { title: "Application Not Found" };
   }
@@ -61,15 +64,17 @@ async function AppDetailLoader({
   await io();
   const { slug } = await params;
   const user = await getCurrentUser();
-  const app = getAppBySlug(slug, user);
+  const app = await getAppBySlug(slug, user);
   if (!app) notFound();
 
-  const comments = getCommentsForApp(app.id);
-  const related = getRelatedApps(app.id, app.category.id, user?.id);
+  const comments = await getCommentsForApp(app.id);
+  const related = await getRelatedApps(app.id, app.category.id, user?.id);
   const userCollections = user
-    ? getCollections(user.id, { onlyMine: true })
+    ? await getCollections(user.id, { onlyMine: true })
     : [];
   const canEdit = user ? canUserEditApp(user, app) : false;
+  const canPromote =
+    user !== null && isBillingConfigured() && canPromoteApp(user, app);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -85,7 +90,7 @@ async function AppDetailLoader({
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       {/* Breadcrumb & Edit */}
@@ -105,6 +110,16 @@ async function AppDetailLoader({
           <span className="text-ink-soft font-semibold">{app.name}</span>
         </div>
 
+        <div className="flex gap-2">
+        {canPromote && (
+          <Link
+            href={`/apps/${app.slug}/promote`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line-bold bg-surface px-3.5 py-1.5 font-semibold text-ink-soft hover:border-ink-soft"
+          >
+            <Megaphone className="h-3.5 w-3.5" />
+            Promote
+          </Link>
+        )}
         {canEdit && (
           <Link
             href={`/apps/${app.slug}/edit`}
@@ -114,6 +129,7 @@ async function AppDetailLoader({
             Edit app details
           </Link>
         )}
+        </div>
       </div>
 
       {app.status !== "approved" && (

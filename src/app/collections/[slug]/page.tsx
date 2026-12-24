@@ -13,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await io();
   const { slug } = await params;
-  const col = getCollectionBySlug(slug);
+  const col = await getCollectionBySlug(slug);
   if (!col) return { title: "Collection Not Found" };
   return {
     title: col.title,
@@ -29,14 +29,14 @@ async function CollectionDetailLoader({
   await io();
   const { slug } = await params;
   const user = await getCurrentUser();
-  const collection = getCollectionBySlug(slug, user);
+  const collection = await getCollectionBySlug(slug, user);
   if (!collection) notFound();
 
   const canEdit = Boolean(
     user && (user.id === collection.userId || user.role === "admin")
   );
   const allApps = canEdit
-    ? queryDirectory({ pageSize: 48, sort: "alphabetical", viewerId: user?.id }).items
+    ? (await queryDirectory({ pageSize: 48, sort: "alphabetical", viewerId: user?.id })).items
     : [];
 
   return (

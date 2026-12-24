@@ -13,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await io();
   const { username } = await params;
-  const profile = getPublicProfile(username);
+  const profile = await getPublicProfile(username);
   if (!profile) return { title: "User Not Found" };
   return {
     title: `${profile.user.fullName} (@${profile.user.username})`,
@@ -29,7 +29,7 @@ async function ProfileLoader({
   await io();
   const { username } = await params;
   const viewer = await getCurrentUser();
-  const data = getPublicProfile(username, viewer);
+  const data = await getPublicProfile(username, viewer);
   if (!data) notFound();
 
   return (

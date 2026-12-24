@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createComment, getCommentsForApp } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/utils";
 import { commentCreateSchema } from "@/lib/validation";
 
 export async function GET(
@@ -10,7 +12,10 @@ export async function GET(
 ) {
   await io();
   const { id } = await context.params;
-  const comments = getCommentsForApp(id);
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const comments = await getCommentsForApp(id);
   return NextResponse.json({ comments });
 }
 
@@ -27,8 +32,14 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const limited = await rateLimit(`comment:${user.id}`, 20, 600);
+  if (limited) return limited;
+
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = commentCreateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -37,7 +48,7 @@ export async function POST(
       );
     }
 
-    const result = createComment(
+    const result = await createComment(
       user.id,
       id,
       parsed.data.body,

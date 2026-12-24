@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const mode = searchParams.get("mode") || "autocomplete";
 
   if (mode === "full") {
-    const results = queryDirectory({
+    const results = await queryDirectory({
       q,
       platformFilter: searchParams.get("platform") || "all",
       category: searchParams.get("category") || "all",
@@ -25,6 +25,6 @@ export async function GET(request: Request) {
     return NextResponse.json(results);
   }
 
-  const suggestions = searchAutocomplete(q);
+  const suggestions = await searchAutocomplete(q);
   return NextResponse.json(suggestions);
 }

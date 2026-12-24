@@ -14,13 +14,12 @@
 - **Collections (`/collections` & `/collections/[slug]`)**: Public and private user collections, shareable URLs, and editorially curated collections.
 - **Developer Profiles (`/developers/[slug]`)**: Dedicated pages for indie developers and studios with verified ownership editing.
 - **User Accounts & Profiles (`/u/[username]`)**: Email authentication, password recovery, Sign in with Apple (when Supabase Apple OAuth is configured), profile editing, upvoted/saved/submitted tabs.
+- **Paid Promotions**: Owners of published apps can buy a labelled spot at the top of Featured through Dodo Payments.
 - **Admin Dashboard (`/admin`)**: Submission approval/rejection, featuring & Hidden Gem curation, metadata verification, user role/status management, content moderation for reported apps & comments, category/tag management, homepage section controls, and one-click demo data removal.
 
 ---
 
-## Quick Start (Local Mode — Zero External Services Required)
-
-Launchpad runs out of the box using Node's built-in relational SQLite driver (`node:sqlite`), signed HTTP-only session cookies, and validated local file uploads:
+## Quick Start
 
 ```bash
 cp .env.example .env.local
@@ -28,9 +27,7 @@ npm install
 npm run dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000).
-
-On first startup, `db/migrations/0001_init.sql` is applied automatically and `.data/launchpad.db` is seeded with 16 categories, 14 demo Apple ecosystem apps, curated collections, and 3 starter accounts (credentials in `.env.example`):
+Visit [http://localhost:3000](http://localhost:3000). No accounts are needed: the site runs the Supabase migrations on an embedded Postgres stored in `.data/`, with sample apps and three accounts. Only one server can use that folder at a time.
 
 | Role | Email | Default Password |
 | :--- | :--- | :--- |
@@ -38,17 +35,17 @@ On first startup, `db/migrations/0001_init.sql` is applied automatically and `.d
 | Developer | `maker@launchpad.local` | `MakerLaunchpad2026!` |
 | Member | `alex@launchpad.local` | `MemberLaunchpad2026!` |
 
-> **Note:** These passwords only work in local development. In production, `SESSION_SECRET` is required, and starter accounts get random passwords unless `ADMIN_BOOTSTRAP_PASSWORD` is set.
->
-> On Vercel without Supabase, the database lives in `/tmp`: it resets regularly and image uploads are disabled, so treat that setup as a demo.
+These passwords only work in development.
 
----
+## Going live
 
-## Production Setup with Supabase & Sign in with Apple
+[docs/SETUP_AND_DEPLOYMENT.md](docs/SETUP_AND_DEPLOYMENT.md) lists every service and value the live site needs: Supabase, Dodo Payments, Resend, legal pages and Sign in with Apple.
 
-See [docs/SETUP_AND_DEPLOYMENT.md](docs/SETUP_AND_DEPLOYMENT.md) for:
-- Applying `supabase/migrations/0001_initial_schema.sql` & `0002_rls_and_storage.sql`
-- Seeding & safely removing demo entries (`supabase/remove_demo_data.sql`)
-- Configuring **Sign in with Apple** (Apple Developer Services ID, Key ID, Team ID, and Supabase OAuth callback)
-- Configuring transactional email (`RESEND_API_KEY`) for password recovery
-- Vercel / Node deployment checklist
+## Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run db:migrate` | Apply `supabase/migrations` to `DATABASE_URL` |

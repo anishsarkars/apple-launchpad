@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createCollection, getCollections } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { collectionCreateSchema } from "@/lib/validation";
 
 export async function GET(request: Request) {
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const onlyMine = searchParams.get("mine") === "1";
 
-  const collections = getCollections(user?.id, { onlyMine });
+  const collections = await getCollections(user?.id, { onlyMine });
   return NextResponse.json({ collections });
 }
 
@@ -23,8 +24,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const limited = await rateLimit(`collection:${user.id}`, 20, 3600);
+  if (limited) return limited;
+
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = collectionCreateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -33,7 +37,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const collection = createCollection(user, parsed.data);
+    const collection = await createCollection(user, parsed.data);
     return NextResponse.json({ collection }, { status: 201 });
   } catch (err) {
     console.error("[api/collections POST]", err);

@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { getSqliteDb } from "@/lib/db/sqlite";
+import { getDb, type Db } from "@/lib/db/client";
 import {
   BASE_APP_SELECT,
   hydrateAppDetail,
@@ -8,6 +8,7 @@ import {
   mapCategoryRow,
 } from "@/lib/db/mappers";
 import { slugify } from "@/lib/utils";
+import type { AppSubmissionInput, AppUpdateInput } from "@/lib/validation";
 import type {
   AppDetail,
   AppSummary,
@@ -20,24 +21,18 @@ import type {
   UserProfile,
 } from "@/lib/types";
 
-export function getCategories(): Category[] {
-  const db = getSqliteDb();
-  const rows = db
-    .prepare(
-      `SELECT c.*,
+export async function getCategories(): Promise<Category[]> {
+  const db = await getDb();
+  const rows = await db.all(`SELECT c.*,
         (SELECT COUNT(*) FROM apps a WHERE a.category_id = c.id AND a.status = 'approved') AS app_count
        FROM categories c
-       ORDER BY c.sort_order ASC, c.name ASC`
-    )
-    .all() as Array<Record<string, unknown>>;
+       ORDER BY c.sort_order ASC, c.name ASC`) as Array<Record<string, unknown>>;
   return rows.map(mapCategoryRow);
 }
 
-export function getTags(): Tag[] {
-  const db = getSqliteDb();
-  const rows = db
-    .prepare("SELECT id, slug, name FROM tags ORDER BY name ASC")
-    .all() as Array<Record<string, unknown>>;
+export async function getTags(): Promise<Tag[]> {
+  const db = await getDb();
+  const rows = await db.all("SELECT id, slug, name FROM tags ORDER BY name ASC") as Array<Record<string, unknown>>;
   return rows.map((r) => ({
     id: String(r.id),
     slug: String(r.slug),
@@ -45,16 +40,12 @@ export function getTags(): Tag[] {
   }));
 }
 
-export function getSidebarCounts() {
-  const db = getSqliteDb();
-  const row = db
-    .prepare(
-      `SELECT
+export async function getSidebarCounts() {
+  const db = await getDb();
+  const row = await db.get(`SELECT
         (SELECT COUNT(*) FROM apps WHERE status = 'approved') AS total_apps,
         (SELECT COUNT(*) FROM apps WHERE status = 'approved' AND pricing_model = 'free') AS free_apps,
-        (SELECT COUNT(*) FROM featured_apps fa JOIN apps a ON a.id = fa.app_id WHERE a.status = 'approved') AS featured_apps`
-    )
-    .get() as Record<string, number>;
+        (SELECT COUNT(*) FROM featured_apps fa JOIN apps a ON a.id = fa.app_id WHERE a.status = 'approved') AS featured_apps`) as Record<string, number>;
 
   return {
     totalApps: Number(row.total_apps ?? 0),
@@ -63,23 +54,19 @@ export function getSidebarCounts() {
   };
 }
 
-export function getHomeDiscoveryData(viewerId?: string | null) {
-  const db = getSqliteDb();
+export async function getHomeDiscoveryData(viewerId?: string | null) {
+  const db = await getDb();
 
-  const featuredRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
-       JOIN featured_apps fa ON fa.app_id = a.id
-       WHERE a.status = 'approved'
-       ORDER BY fa.featured_order ASC, fa.featured_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+  // Paid promotions come first (and are labelled), then the curators' picks.
+  const featuredRows = await db.all(`${BASE_APP_SELECT}
+       LEFT JOIN featured_apps fa ON fa.app_id = a.id
+       LEFT JOIN promotions p ON p.app_id = a.id AND now() BETWEEN p.starts_at AND p.ends_at
+       WHERE a.status = 'approved' AND (fa.id IS NOT NULL OR p.id IS NOT NULL)
+       ORDER BY (p.id IS NULL) ASC, p.starts_at DESC, fa.featured_order ASC, fa.featured_at DESC
+       LIMIT 8`) as Array<Record<string, unknown>>;
 
   // Rolling 7-day vote count
-  const trendingRows = db
-    .prepare(
-      `SELECT
+  const trendingRows = await db.all(`SELECT
         a.*,
         c.slug AS category_slug,
         c.name AS category_name,
@@ -88,68 +75,46 @@ export function getHomeDiscoveryData(viewerId?: string | null) {
         d.slug AS developer_slug,
         d.name AS developer_name,
         d.is_verified AS developer_verified,
-        (SELECT COUNT(*) FROM votes v WHERE v.app_id = a.id AND v.created_at >= datetime('now', '-7 days')) AS weekly_votes
+        (SELECT COUNT(*) FROM votes v WHERE v.app_id = a.id AND v.created_at >= now() - interval '7 days') AS weekly_votes
        FROM apps a
        JOIN categories c ON c.id = a.category_id
        JOIN developers d ON d.id = a.developer_id
        WHERE a.status = 'approved'
        ORDER BY weekly_votes DESC, a.upvote_count DESC, a.published_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
-  const popularMacRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
+  const popularMacRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved'
          AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform = 'macos')
        ORDER BY a.upvote_count DESC, a.published_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
-  const popularMobileRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
+  const popularMobileRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved'
          AND EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform IN ('iphone', 'ipad'))
        ORDER BY a.upvote_count DESC, a.published_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
-  const recentRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
+  const recentRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved'
        ORDER BY a.published_at DESC, a.created_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
-  const hiddenGemRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
-       WHERE a.status = 'approved' AND a.is_hidden_gem = 1
+  const hiddenGemRows = await db.all(`${BASE_APP_SELECT}
+       WHERE a.status = 'approved' AND a.is_hidden_gem = true
        ORDER BY a.upvote_count DESC, a.published_at DESC
-       LIMIT 6`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 6`) as Array<Record<string, unknown>>;
 
-  const collectionRows = db
-    .prepare(
-      `SELECT col.*,
+  const collectionRows = await db.all(`SELECT col.*,
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
         (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND a.status = 'approved') AS app_count
        FROM collections col
-       JOIN users u ON u.id = col.user_id
-       WHERE col.is_public = 1 AND col.is_curated = 1
+       JOIN profiles u ON u.id = col.user_id
+       WHERE col.is_public = true AND col.is_curated = true
        ORDER BY col.updated_at DESC
-       LIMIT 4`
-    )
-    .all() as Array<Record<string, unknown>>;
+       LIMIT 4`) as Array<Record<string, unknown>>;
 
   const curatedCollections: Collection[] = collectionRows.map((c) => ({
     id: String(c.id),
@@ -172,28 +137,28 @@ export function getHomeDiscoveryData(viewerId?: string | null) {
   }));
 
   return {
-    featured: hydrateAppSummaries(db, featuredRows, viewerId),
-    trendingThisWeek: hydrateAppSummaries(db, trendingRows, viewerId),
-    popularMac: hydrateAppSummaries(db, popularMacRows, viewerId),
-    popularMobile: hydrateAppSummaries(db, popularMobileRows, viewerId),
-    recentlyAdded: hydrateAppSummaries(db, recentRows, viewerId),
-    hiddenGems: hydrateAppSummaries(db, hiddenGemRows, viewerId),
+    featured: await hydrateAppSummaries(db, featuredRows, viewerId),
+    trendingThisWeek: await hydrateAppSummaries(db, trendingRows, viewerId),
+    popularMac: await hydrateAppSummaries(db, popularMacRows, viewerId),
+    popularMobile: await hydrateAppSummaries(db, popularMobileRows, viewerId),
+    recentlyAdded: await hydrateAppSummaries(db, recentRows, viewerId),
+    hiddenGems: await hydrateAppSummaries(db, hiddenGemRows, viewerId),
     curatedCollections,
   };
 }
 
-export function queryDirectory(
+export async function queryDirectory(
   filters: DirectoryFilters & { platformFilter?: string }
-): {
+): Promise<{
   items: AppSummary[];
   total: number;
   page: number;
   pageSize: number;
   totalPages: number;
-} {
-  const db = getSqliteDb();
-  const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(48, Math.max(1, filters.pageSize ?? 18));
+}> {
+  const db = await getDb();
+  const page = Math.min(10_000, Math.max(1, Math.trunc(filters.page || 1)));
+  const pageSize = Math.min(48, Math.max(1, Math.trunc(filters.pageSize || 18)));
   const offset = (page - 1) * pageSize;
 
   const where: string[] = ["a.status = 'approved'"];
@@ -224,7 +189,7 @@ export function queryDirectory(
       );
     } else {
       where.push(
-        `EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform = ?)`
+        `EXISTS (SELECT 1 FROM app_platforms ap WHERE ap.app_id = a.id AND ap.platform::text = ?)`
       );
       params.push(platform);
     }
@@ -236,7 +201,7 @@ export function queryDirectory(
   }
 
   if (filters.pricing && filters.pricing !== "all") {
-    where.push(`a.pricing_model = ?`);
+    where.push(`a.pricing_model::text = ?`);
     params.push(filters.pricing);
   }
 
@@ -249,15 +214,11 @@ export function queryDirectory(
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
 
-  const countRow = db
-    .prepare(
-      `SELECT COUNT(*) AS total
+  const countRow = await db.get(`SELECT COUNT(*) AS total
        FROM apps a
        JOIN categories c ON c.id = a.category_id
        JOIN developers d ON d.id = a.developer_id
-       ${whereSql}`
-    )
-    .get(...params) as { total: number };
+       ${whereSql}`, [...params]) as { total: number };
   const total = Number(countRow.total ?? 0);
 
   let orderSql = "weekly_votes DESC, a.upvote_count DESC, a.published_at DESC";
@@ -280,9 +241,7 @@ export function queryDirectory(
       break;
   }
 
-  const rows = db
-    .prepare(
-      `SELECT
+  const rows = await db.all(`SELECT
         a.*,
         c.slug AS category_slug,
         c.name AS category_name,
@@ -291,18 +250,16 @@ export function queryDirectory(
         d.slug AS developer_slug,
         d.name AS developer_name,
         d.is_verified AS developer_verified,
-        (SELECT COUNT(*) FROM votes v WHERE v.app_id = a.id AND v.created_at >= datetime('now', '-7 days')) AS weekly_votes
+        (SELECT COUNT(*) FROM votes v WHERE v.app_id = a.id AND v.created_at >= now() - interval '7 days') AS weekly_votes
        FROM apps a
        JOIN categories c ON c.id = a.category_id
        JOIN developers d ON d.id = a.developer_id
        ${whereSql}
        ORDER BY ${orderSql}
-       LIMIT ? OFFSET ?`
-    )
-    .all(...params, pageSize, offset) as Array<Record<string, unknown>>;
+       LIMIT ? OFFSET ?`, [...params, pageSize, offset]) as Array<Record<string, unknown>>;
 
   return {
-    items: hydrateAppSummaries(db, rows, filters.viewerId),
+    items: await hydrateAppSummaries(db, rows, filters.viewerId),
     total,
     page,
     pageSize,
@@ -310,25 +267,21 @@ export function queryDirectory(
   };
 }
 
-export function searchAutocomplete(query: string, limit = 6) {
-  const db = getSqliteDb();
+export async function searchAutocomplete(query: string, limit = 6) {
+  const db = await getDb();
   const q = query.trim().toLowerCase();
   if (!q) {
     return { apps: [], categories: [], developers: [], tags: [] };
   }
   const pattern = `%${q}%`;
 
-  const apps = db
-    .prepare(
-      `SELECT a.id, a.slug, a.name, a.tagline, a.icon_url, c.name AS category_name
+  const apps = await db.all(`SELECT a.id, a.slug, a.name, a.tagline, a.icon_url, c.name AS category_name
        FROM apps a
        JOIN categories c ON c.id = a.category_id
        WHERE a.status = 'approved'
          AND (lower(a.name) LIKE ? OR lower(a.tagline) LIKE ? OR lower(c.name) LIKE ?)
        ORDER BY a.upvote_count DESC
-       LIMIT ?`
-    )
-    .all(pattern, pattern, pattern, limit) as Array<{
+       LIMIT ?`, [pattern, pattern, pattern, limit]) as Array<{
     id: string;
     slug: string;
     name: string;
@@ -337,23 +290,11 @@ export function searchAutocomplete(query: string, limit = 6) {
     category_name: string;
   }>;
 
-  const categories = db
-    .prepare(
-      `SELECT id, slug, name FROM categories WHERE lower(name) LIKE ? ORDER BY sort_order ASC LIMIT 4`
-    )
-    .all(pattern) as Array<{ id: string; slug: string; name: string }>;
+  const categories = await db.all(`SELECT id, slug, name FROM categories WHERE lower(name) LIKE ? ORDER BY sort_order ASC LIMIT 4`, [pattern]) as Array<{ id: string; slug: string; name: string }>;
 
-  const developers = db
-    .prepare(
-      `SELECT id, slug, name FROM developers WHERE lower(name) LIKE ? ORDER BY name ASC LIMIT 4`
-    )
-    .all(pattern) as Array<{ id: string; slug: string; name: string }>;
+  const developers = await db.all(`SELECT id, slug, name FROM developers WHERE lower(name) LIKE ? ORDER BY name ASC LIMIT 4`, [pattern]) as Array<{ id: string; slug: string; name: string }>;
 
-  const tags = db
-    .prepare(
-      `SELECT id, slug, name FROM tags WHERE lower(name) LIKE ? ORDER BY name ASC LIMIT 4`
-    )
-    .all(pattern) as Array<{ id: string; slug: string; name: string }>;
+  const tags = await db.all(`SELECT id, slug, name FROM tags WHERE lower(name) LIKE ? ORDER BY name ASC LIMIT 4`, [pattern]) as Array<{ id: string; slug: string; name: string }>;
 
   return {
     apps: apps.map((a) => ({ ...a })),
@@ -363,21 +304,17 @@ export function searchAutocomplete(query: string, limit = 6) {
   };
 }
 
-export function getAppBySlug(
+export async function getAppBySlug(
   slug: string,
   viewer?: UserProfile | null
-): AppDetail | null {
-  const db = getSqliteDb();
-  const row = db
-    .prepare(
-      `${BASE_APP_SELECT}
-       WHERE a.slug = ?`
-    )
-    .get(slug) as Record<string, unknown> | undefined;
+): Promise<AppDetail | null> {
+  const db = await getDb();
+  const row = await db.get(`${BASE_APP_SELECT}
+       WHERE a.slug = ?`, [slug]) as Record<string, unknown> | undefined;
 
   if (!row) return null;
 
-  const detail = hydrateAppDetail(db, row, viewer?.id);
+  const detail = await hydrateAppDetail(db, row, viewer?.id);
   if (detail.status === "approved") {
     return detail;
   }
@@ -392,30 +329,24 @@ export function getAppBySlug(
   return isOwner ? detail : null;
 }
 
-export function getAppById(id: string, viewerId?: string | null): AppDetail | null {
-  const db = getSqliteDb();
-  const row = db
-    .prepare(`${BASE_APP_SELECT} WHERE a.id = ?`)
-    .get(id) as Record<string, unknown> | undefined;
+export async function getAppById(id: string, viewerId?: string | null): Promise<AppDetail | null> {
+  const db = await getDb();
+  const row = await db.get(`${BASE_APP_SELECT} WHERE a.id = ?`, [id]) as Record<string, unknown> | undefined;
   if (!row) return null;
-  return hydrateAppDetail(db, row, viewerId);
+  return await hydrateAppDetail(db, row, viewerId);
 }
 
-export function getRelatedApps(
+export async function getRelatedApps(
   appId: string,
   categoryId: string,
   viewerId?: string | null
-): AppSummary[] {
-  const db = getSqliteDb();
-  const rows = db
-    .prepare(
-      `${BASE_APP_SELECT}
+): Promise<AppSummary[]> {
+  const db = await getDb();
+  const rows = await db.all(`${BASE_APP_SELECT}
        WHERE a.status = 'approved' AND a.id != ? AND a.category_id = ?
        ORDER BY a.upvote_count DESC
-       LIMIT 4`
-    )
-    .all(appId, categoryId) as Array<Record<string, unknown>>;
-  return hydrateAppSummaries(db, rows, viewerId);
+       LIMIT 4`, [appId, categoryId]) as Array<Record<string, unknown>>;
+  return await hydrateAppSummaries(db, rows, viewerId);
 }
 
 export function canUserEditApp(user: UserProfile, app: AppDetail): boolean {
@@ -428,337 +359,247 @@ export function canUserEditApp(user: UserProfile, app: AppDetail): boolean {
   }
   if (
     app.submittedBy === user.id &&
-    (app.status === "draft" || app.status === "pending")
+    (app.status === "draft" ||
+      app.status === "pending" ||
+      app.status === "rejected")
   ) {
     return true;
   }
   return false;
 }
 
-export function createSubmission(
-  user: UserProfile,
-  input: {
-    name: string;
-    tagline: string;
-    description: string;
-    iconUrl: string;
-    screenshots: string[];
-    videoUrl?: string;
-    platforms: string[];
-    categoryId: string;
-    pricingModel: string;
-    priceDisplay?: string;
-    websiteUrl: string;
-    appStoreUrl?: string;
-    macAppStoreUrl?: string;
-    developerName: string;
-    developerWebsiteUrl?: string;
-    version?: string;
-    tags: string[];
-    submissionNotes?: string;
-    submitMode: "draft" | "pending";
+/** The submitter or the verified developer can promote a published app. */
+export function canPromoteApp(user: UserProfile, app: AppDetail): boolean {
+  return (
+    app.status === "approved" &&
+    (app.submittedBy === user.id ||
+      (app.developerFull.ownerUserId === user.id &&
+        app.developerFull.isVerified))
+  );
+}
+
+async function findCategoryId(db: Db, idOrSlug: string) {
+  const row = await db.get<{ id: string }>(
+    "SELECT id FROM categories WHERE id::text = ? OR slug = ?",
+    [idOrSlug, idOrSlug]
+  );
+  return row?.id;
+}
+
+/** Two apps may share a name, so a taken slug gets a short suffix. */
+async function availableSlug(db: Db, name: string): Promise<string> {
+  const base = slugify(name) || "app";
+  const taken = await db.get("SELECT 1 FROM apps WHERE slug = ?", [base]);
+  return taken ? `${base}-${crypto.randomUUID().slice(0, 6)}` : base;
+}
+
+async function replacePlatforms(db: Db, appId: string, platforms: string[]) {
+  await db.run("DELETE FROM app_platforms WHERE app_id = ?", [appId]);
+  for (const platform of new Set(platforms)) {
+    await db.run("INSERT INTO app_platforms (app_id, platform) VALUES (?, ?)", [
+      appId,
+      platform,
+    ]);
   }
-): { app: AppDetail } | { error: string } {
-  const db = getSqliteDb();
-  const baseSlug = slugify(input.name);
-  if (!baseSlug) return { error: "App name must contain letters or numbers." };
+}
 
-  const duplicateName = db
-    .prepare("SELECT id, name FROM apps WHERE slug = ? OR lower(website_url) = lower(?)")
-    .get(baseSlug, input.websiteUrl) as { id: string; name: string } | undefined;
+async function replaceTags(db: Db, appId: string, tags: string[]) {
+  await db.run("DELETE FROM app_tags WHERE app_id = ?", [appId]);
+  for (const tag of tags) {
+    const slug = slugify(tag);
+    if (!slug) continue;
+    await db.run(
+      "INSERT INTO tags (slug, name) VALUES (?, ?) ON CONFLICT DO NOTHING",
+      [slug, tag.trim()]
+    );
+    await db.run(
+      `INSERT INTO app_tags (app_id, tag_id)
+       SELECT ?, id FROM tags WHERE slug = ?
+       ON CONFLICT DO NOTHING`,
+      [appId, slug]
+    );
+  }
+}
 
-  if (duplicateName) {
+async function notifyAdminsOfSubmission(
+  db: Db,
+  user: UserProfile,
+  appName: string
+) {
+  await db.run(
+    `INSERT INTO notifications (user_id, type, title, body, link_url)
+     SELECT id, 'submission_new', ?, ?, '/admin'
+     FROM profiles WHERE role = 'admin' AND status = 'active'`,
+    [
+      `New app submission: ${appName}`,
+      `${user.fullName} (@${user.username}) submitted ${appName} for review.`,
+    ]
+  );
+}
+
+export async function createSubmission(
+  user: UserProfile,
+  input: AppSubmissionInput
+): Promise<{ app: AppDetail } | { error: string }> {
+  const db = await getDb();
+
+  const duplicate = await db.get<{ name: string }>(
+    `SELECT name FROM apps
+     WHERE lower(rtrim(website_url, '/')) = lower(rtrim(?, '/'))
+       AND (status IN ('pending', 'approved') OR submitted_by = ?)`,
+    [input.websiteUrl, user.id]
+  );
+  if (duplicate) {
     return {
-      error: `An application with a matching name or website already exists (${duplicateName.name}).`,
+      error: `An app with this website is already listed or in review (${duplicate.name}).`,
     };
   }
 
-  const categoryExists = db
-    .prepare("SELECT id FROM categories WHERE id = ? OR slug = ?")
-    .get(input.categoryId, input.categoryId) as { id: string } | undefined;
-  if (!categoryExists) {
-    return { error: "Selected category does not exist." };
-  }
+  const categoryId = await findCategoryId(db, input.categoryId);
+  if (!categoryId) return { error: "Selected category does not exist." };
 
-  const now = new Date().toISOString();
-  const appId = `app-${crypto.randomUUID()}`;
-  const devSlug = slugify(input.developerName) || `dev-${crypto.randomUUID().slice(0, 6)}`;
-
-  db.exec("BEGIN");
-  try {
-    let devRow = db
-      .prepare("SELECT id FROM developers WHERE slug = ? OR lower(name) = lower(?)")
-      .get(devSlug, input.developerName) as { id: string } | undefined;
-
-    if (!devRow) {
-      const devId = `dev-${crypto.randomUUID()}`;
-      db.prepare(
-        `INSERT INTO developers (id, owner_user_id, slug, name, description, website_url, is_verified, is_demo, created_at, updated_at)
-         VALUES (?, ?, ?, ?, '', ?, 0, 0, ?, ?)`
-      ).run(
-        devId,
+  const appId = crypto.randomUUID();
+  await db.tx(async (tx) => {
+    const devSlug =
+      slugify(input.developerName) || `dev-${appId.slice(0, 6)}`;
+    let developer = await tx.get<{ id: string }>(
+      "SELECT id FROM developers WHERE slug = ? OR lower(name) = lower(?)",
+      [devSlug, input.developerName]
+    );
+    developer ??= await tx.get<{ id: string }>(
+      `INSERT INTO developers (owner_user_id, slug, name, website_url)
+       VALUES (?, ?, ?, ?) RETURNING id`,
+      [
         user.id,
         devSlug,
         input.developerName,
         input.developerWebsiteUrl || input.websiteUrl,
-        now,
-        now
-      );
-      devRow = { id: devId };
-    }
+      ]
+    );
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO apps (
         id, slug, name, tagline, description, icon_url, screenshots, video_url,
         category_id, developer_id, submitted_by, pricing_model, price_display,
-        is_price_verified, website_url, app_store_url, mac_app_store_url,
-        version, status, is_hidden_gem, is_demo, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, 0, ?, ?)`
-    ).run(
-      appId,
-      baseSlug,
-      input.name,
-      input.tagline,
-      input.description,
-      input.iconUrl,
-      JSON.stringify(input.screenshots),
-      input.videoUrl || null,
-      categoryExists.id,
-      devRow.id,
-      user.id,
-      input.pricingModel,
-      input.priceDisplay || null,
-      input.websiteUrl,
-      input.appStoreUrl || null,
-      input.macAppStoreUrl || null,
-      input.version || null,
-      input.submitMode,
-      now,
-      now
+        website_url, app_store_url, mac_app_store_url, version, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        appId,
+        await availableSlug(tx, input.name),
+        input.name,
+        input.tagline,
+        input.description,
+        input.iconUrl,
+        JSON.stringify(input.screenshots),
+        input.videoUrl || null,
+        categoryId,
+        developer!.id,
+        user.id,
+        input.pricingModel,
+        input.priceDisplay || null,
+        input.websiteUrl,
+        input.appStoreUrl || null,
+        input.macAppStoreUrl || null,
+        input.version || null,
+        input.submitMode,
+      ]
     );
-
-    const insertPlat = db.prepare(
-      "INSERT OR IGNORE INTO app_platforms (app_id, platform) VALUES (?, ?)"
+    await replacePlatforms(tx, appId, input.platforms);
+    await replaceTags(tx, appId, input.tags);
+    await tx.run(
+      `INSERT INTO submissions (app_id, submitter_id, status, submission_notes)
+       VALUES (?, ?, ?, ?)`,
+      [appId, user.id, input.submitMode, input.submissionNotes]
     );
-    for (const p of input.platforms) {
-      insertPlat.run(appId, p);
-    }
-
-    const insertTag = db.prepare(
-      "INSERT OR IGNORE INTO tags (id, slug, name) VALUES (?, ?, ?)"
-    );
-    const insertAppTag = db.prepare(
-      "INSERT OR IGNORE INTO app_tags (app_id, tag_id) VALUES (?, ?)"
-    );
-    for (const rawTag of input.tags) {
-      const tagSlug = slugify(rawTag);
-      if (!tagSlug) continue;
-      const existingTag = db
-        .prepare("SELECT id FROM tags WHERE slug = ?")
-        .get(tagSlug) as { id: string } | undefined;
-      const tagId = existingTag?.id || `tag-${tagSlug}`;
-      if (!existingTag) {
-        insertTag.run(tagId, tagSlug, rawTag.trim());
-      }
-      insertAppTag.run(appId, tagId);
-    }
-
-    db.prepare(
-      `INSERT INTO submissions (id, app_id, submitter_id, status, submission_notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      `sub-${crypto.randomUUID()}`,
-      appId,
-      user.id,
-      input.submitMode,
-      input.submissionNotes || "",
-      now,
-      now
-    );
-
     if (input.submitMode === "pending") {
-      const admins = db
-        .prepare("SELECT id FROM users WHERE role = 'admin' AND status = 'active'")
-        .all() as Array<{ id: string }>;
-      const insertNotif = db.prepare(
-        `INSERT INTO notifications (id, user_id, type, title, body, link_url, is_read, created_at)
-         VALUES (?, ?, 'submission_new', ?, ?, '/admin', 0, ?)`
-      );
-      for (const admin of admins) {
-        insertNotif.run(
-          `notif-${crypto.randomUUID()}`,
-          admin.id,
-          `New app submission: ${input.name}`,
-          `${user.fullName} (@${user.username}) submitted ${input.name} for review.`,
-          now
-        );
-      }
+      await notifyAdminsOfSubmission(tx, user, input.name);
     }
+  });
 
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
-
-  const created = getAppById(appId, user.id)!;
-  return { app: created };
+  return { app: (await getAppById(appId, user.id))! };
 }
 
-export function updateAppDetails(
+export async function updateAppDetails(
   actor: UserProfile,
   appId: string,
-  input: Partial<{
-    name: string;
-    tagline: string;
-    description: string;
-    iconUrl: string;
-    screenshots: string[];
-    videoUrl: string;
-    platforms: string[];
-    categoryId: string;
-    pricingModel: string;
-    priceDisplay: string;
-    websiteUrl: string;
-    appStoreUrl: string;
-    macAppStoreUrl: string;
-    version: string;
-    tags: string[];
-    submitMode: "draft" | "pending";
-  }>
-): { app: AppDetail } | { error: string } {
-  const db = getSqliteDb();
-  const existing = getAppById(appId, actor.id);
+  input: AppUpdateInput
+): Promise<{ app: AppDetail; resubmitted: boolean } | { error: string }> {
+  const db = await getDb();
+  const existing = await getAppById(appId, actor.id);
   if (!existing) return { error: "Application not found." };
   if (!canUserEditApp(actor, existing)) {
     return { error: "You do not have permission to edit this application." };
   }
 
-  const now = new Date().toISOString();
-  db.exec("BEGIN");
-  try {
-    let nextCategoryId = existing.category.id;
-    if (input.categoryId) {
-      const cat = db
-        .prepare("SELECT id FROM categories WHERE id = ? OR slug = ?")
-        .get(input.categoryId, input.categoryId) as { id: string } | undefined;
-      if (!cat) {
-        db.exec("ROLLBACK");
-        return { error: "Selected category not found." };
-      }
-      nextCategoryId = cat.id;
-    }
+  const categoryId = input.categoryId
+    ? await findCategoryId(db, input.categoryId)
+    : existing.category.id;
+  if (!categoryId) return { error: "Selected category not found." };
 
-    const nextStatus =
-      input.submitMode && existing.status === "draft"
-        ? input.submitMode
-        : existing.status;
+  // Saving a draft or a rejected app can send it (back) to review. Every other
+  // status only changes through an administrator.
+  const canResubmit =
+    existing.status === "draft" || existing.status === "rejected";
+  const nextStatus =
+    canResubmit && input.submitMode ? input.submitMode : existing.status;
+  const resubmitted = canResubmit && nextStatus === "pending";
+  const optional = (next: string | undefined, current: string | null) =>
+    next === undefined ? current : next || null;
 
-    db.prepare(
+  await db.tx(async (tx) => {
+    await tx.run(
       `UPDATE apps SET
-        name = ?,
-        tagline = ?,
-        description = ?,
-        icon_url = ?,
-        screenshots = ?,
-        video_url = ?,
-        category_id = ?,
-        pricing_model = ?,
-        price_display = ?,
-        website_url = ?,
-        app_store_url = ?,
-        mac_app_store_url = ?,
-        version = ?,
-        status = ?,
-        updated_at = ?
-       WHERE id = ?`
-    ).run(
-      input.name ?? existing.name,
-      input.tagline ?? existing.tagline,
-      input.description ?? existing.description,
-      input.iconUrl ?? existing.iconUrl,
-      JSON.stringify(input.screenshots ?? existing.screenshots),
-      input.videoUrl !== undefined ? input.videoUrl || null : existing.videoUrl,
-      nextCategoryId,
-      input.pricingModel ?? existing.pricingModel,
-      input.priceDisplay !== undefined
-        ? input.priceDisplay || null
-        : existing.priceDisplay,
-      input.websiteUrl ?? existing.websiteUrl,
-      input.appStoreUrl !== undefined
-        ? input.appStoreUrl || null
-        : existing.appStoreUrl,
-      input.macAppStoreUrl !== undefined
-        ? input.macAppStoreUrl || null
-        : existing.macAppStoreUrl,
-      input.version !== undefined ? input.version || null : existing.version,
-      nextStatus,
-      now,
-      appId
+        name = ?, tagline = ?, description = ?, icon_url = ?, screenshots = ?,
+        video_url = ?, category_id = ?, pricing_model = ?, price_display = ?,
+        website_url = ?, app_store_url = ?, mac_app_store_url = ?, version = ?,
+        status = ?
+       WHERE id = ?`,
+      [
+        input.name ?? existing.name,
+        input.tagline ?? existing.tagline,
+        input.description ?? existing.description,
+        input.iconUrl ?? existing.iconUrl,
+        JSON.stringify(input.screenshots ?? existing.screenshots),
+        optional(input.videoUrl, existing.videoUrl),
+        categoryId,
+        input.pricingModel ?? existing.pricingModel,
+        optional(input.priceDisplay, existing.priceDisplay),
+        input.websiteUrl ?? existing.websiteUrl,
+        optional(input.appStoreUrl, existing.appStoreUrl),
+        optional(input.macAppStoreUrl, existing.macAppStoreUrl),
+        optional(input.version, existing.version),
+        nextStatus,
+        appId,
+      ]
     );
-
-    if (input.platforms && input.platforms.length > 0) {
-      db.prepare("DELETE FROM app_platforms WHERE app_id = ?").run(appId);
-      const insertPlat = db.prepare(
-        "INSERT OR IGNORE INTO app_platforms (app_id, platform) VALUES (?, ?)"
-      );
-      for (const p of input.platforms) {
-        insertPlat.run(appId, p);
-      }
+    if (input.platforms) await replacePlatforms(tx, appId, input.platforms);
+    if (input.tags) await replaceTags(tx, appId, input.tags);
+    if (nextStatus !== existing.status) {
+      await tx.run("UPDATE submissions SET status = ? WHERE app_id = ?", [
+        nextStatus,
+        appId,
+      ]);
     }
-
-    if (input.tags) {
-      db.prepare("DELETE FROM app_tags WHERE app_id = ?").run(appId);
-      const insertTag = db.prepare(
-        "INSERT OR IGNORE INTO tags (id, slug, name) VALUES (?, ?, ?)"
-      );
-      const insertAppTag = db.prepare(
-        "INSERT OR IGNORE INTO app_tags (app_id, tag_id) VALUES (?, ?)"
-      );
-      for (const rawTag of input.tags) {
-        const tagSlug = slugify(rawTag);
-        if (!tagSlug) continue;
-        const existingTag = db
-          .prepare("SELECT id FROM tags WHERE slug = ?")
-          .get(tagSlug) as { id: string } | undefined;
-        const tagId = existingTag?.id || `tag-${tagSlug}`;
-        if (!existingTag) {
-          insertTag.run(tagId, tagSlug, rawTag.trim());
-        }
-        insertAppTag.run(appId, tagId);
-      }
+    if (resubmitted) {
+      await notifyAdminsOfSubmission(tx, actor, input.name ?? existing.name);
     }
+  });
 
-    if (input.submitMode === "pending" && existing.status === "draft") {
-      db.prepare(
-        "UPDATE submissions SET status = 'pending', updated_at = ? WHERE app_id = ?"
-      ).run(now, appId);
-    }
-
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
-
-  return { app: getAppById(appId, actor.id)! };
+  return { app: (await getAppById(appId, actor.id))!, resubmitted };
 }
 
-export function getUserSubmissions(userId: string): SubmissionRecord[] {
-  const db = getSqliteDb();
-  const rows = db
-    .prepare(
-      `SELECT s.*, u.username, u.full_name, u.avatar_url, u.bio, u.website_url, u.twitter_handle, u.github_handle, u.role, u.created_at AS user_created_at
-       FROM submissions s
-       JOIN users u ON u.id = s.submitter_id
-       WHERE s.submitter_id = ?
-       ORDER BY s.updated_at DESC`
-    )
-    .all(userId) as Array<Record<string, unknown>>;
 
-  return rows
-    .map((r) => {
-      const app = getAppById(String(r.app_id), userId);
+export async function getUserSubmissions(userId: string): Promise<SubmissionRecord[]> {
+  const db = await getDb();
+  const rows = await db.all(`SELECT s.*, u.username, u.full_name, u.avatar_url, u.bio, u.website_url, u.twitter_handle, u.github_handle, u.role, u.created_at AS user_created_at
+       FROM submissions s
+       JOIN profiles u ON u.id = s.submitter_id
+       WHERE s.submitter_id = ?
+       ORDER BY s.updated_at DESC`, [userId]) as Array<Record<string, unknown>>;
+
+  const records = await Promise.all(
+    rows.map(async (r) => {
+      const app = await getAppById(String(r.app_id), userId);
       if (!app) return null;
       return {
         id: String(r.id),
@@ -786,19 +627,17 @@ export function getUserSubmissions(userId: string): SubmissionRecord[] {
         },
       };
     })
-    .filter((item): item is SubmissionRecord => item !== null);
+  );
+  return records.filter((item): item is SubmissionRecord => item !== null);
 }
 
-export function getDevelopers(): Developer[] {
-  const db = getSqliteDb();
-  const rows = db
-    .prepare(
-      `SELECT d.*,
+export async function getDevelopers(): Promise<Developer[]> {
+  const db = await getDb();
+  const rows = await db.all(`SELECT d.*,
         (SELECT COUNT(*) FROM apps a WHERE a.developer_id = d.id AND a.status = 'approved') AS app_count
        FROM developers d
-       ORDER BY app_count DESC, d.name ASC`
-    )
-    .all() as Array<Record<string, unknown>>;
+       WHERE EXISTS (SELECT 1 FROM apps a WHERE a.developer_id = d.id AND a.status = 'approved')
+       ORDER BY app_count DESC, d.name ASC`) as Array<Record<string, unknown>>;
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -818,22 +657,16 @@ export function getDevelopers(): Developer[] {
   }));
 }
 
-export function getDeveloperBySlug(slug: string, viewerId?: string | null) {
-  const db = getSqliteDb();
-  const row = db
-    .prepare("SELECT * FROM developers WHERE slug = ?")
-    .get(slug) as Record<string, unknown> | undefined;
+export async function getDeveloperBySlug(slug: string, viewerId?: string | null) {
+  const db = await getDb();
+  const row = await db.get("SELECT * FROM developers WHERE slug = ?", [slug]) as Record<string, unknown> | undefined;
   if (!row) return null;
 
-  const appRows = db
-    .prepare(
-      `${BASE_APP_SELECT}
+  const appRows = await db.all(`${BASE_APP_SELECT}
        WHERE a.developer_id = ? AND a.status = 'approved'
-       ORDER BY a.upvote_count DESC, a.published_at DESC`
-    )
-    .all(String(row.id)) as Array<Record<string, unknown>>;
+       ORDER BY a.upvote_count DESC, a.published_at DESC`, [String(row.id)]) as Array<Record<string, unknown>>;
 
-  const apps = hydrateAppSummaries(db, appRows, viewerId);
+  const apps = await hydrateAppSummaries(db, appRows, viewerId);
   const platformSet = new Set<AppSummary["platforms"][number]>();
   for (const app of apps) {
     for (const p of app.platforms) platformSet.add(p);
@@ -860,7 +693,7 @@ export function getDeveloperBySlug(slug: string, viewerId?: string | null) {
   return { developer, apps };
 }
 
-export function updateDeveloperProfile(
+export async function updateDeveloperProfile(
   actor: UserProfile,
   developerId: string,
   input: {
@@ -871,11 +704,9 @@ export function updateDeveloperProfile(
     githubUrl?: string;
     avatarUrl?: string;
   }
-): { developer: Developer } | { error: string } {
-  const db = getSqliteDb();
-  const row = db
-    .prepare("SELECT * FROM developers WHERE id = ?")
-    .get(developerId) as Record<string, unknown> | undefined;
+): Promise<{ developer: Developer } | { error: string }> {
+  const db = await getDb();
+  const row = await db.get("SELECT * FROM developers WHERE id = ?", [developerId]) as Record<string, unknown> | undefined;
   if (!row) return { error: "Developer profile not found." };
 
   const isAuthorized =
@@ -888,8 +719,7 @@ export function updateDeveloperProfile(
   }
 
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE developers SET
+  await db.run(`UPDATE developers SET
       name = ?,
       description = ?,
       website_url = ?,
@@ -897,18 +727,22 @@ export function updateDeveloperProfile(
       github_url = ?,
       avatar_url = ?,
       updated_at = ?
-     WHERE id = ?`
-  ).run(
-    input.name ?? String(row.name),
+     WHERE id = ?`, [input.name ?? String(row.name),
     input.description !== undefined ? input.description : String(row.description ?? ""),
     input.websiteUrl !== undefined ? input.websiteUrl || null : (row.website_url as string | null),
     input.twitterUrl !== undefined ? input.twitterUrl || null : (row.twitter_url as string | null),
     input.githubUrl !== undefined ? input.githubUrl || null : (row.github_url as string | null),
     input.avatarUrl !== undefined ? input.avatarUrl || null : (row.avatar_url as string | null),
     now,
-    developerId
-  );
+    developerId]);
 
-  const updated = getDeveloperBySlug(String(row.slug), actor.id)!;
+  const updated = (await getDeveloperBySlug(String(row.slug), actor.id))!;
   return { developer: updated.developer };
+}
+
+export async function getSitemapApps() {
+  const db = await getDb();
+  return db.all<{ slug: string; updated_at: string }>(
+    "SELECT slug, updated_at FROM apps WHERE status = 'approved' ORDER BY published_at DESC LIMIT 40000"
+  );
 }

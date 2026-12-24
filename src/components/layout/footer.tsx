@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getLegalDetails } from "@/lib/config";
 
 export function Footer() {
   return (
@@ -27,6 +28,19 @@ export function Footer() {
           <Link href="/submit" className="hover:text-ink">
             Submit an app
           </Link>
+          {getLegalDetails() && (
+            <>
+              <Link href="/terms" className="hover:text-ink">
+                Terms
+              </Link>
+              <Link href="/privacy" className="hover:text-ink">
+                Privacy
+              </Link>
+              <Link href="/refunds" className="hover:text-ink">
+                Refunds
+              </Link>
+            </>
+          )}
         </nav>
       </div>
     </footer>

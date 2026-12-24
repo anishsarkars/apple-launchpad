@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { io } from "next/cache";
+import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getAdminOverview,
@@ -7,6 +8,16 @@ import {
   removeAllDemoDataByAdmin,
   updateHomepageConfig,
 } from "@/lib/db";
+
+const homepageConfigSchema = z.object({
+    showFeatured: z.boolean(),
+    showTrending: z.boolean(),
+    showPopularMac: z.boolean(),
+    showPopularMobile: z.boolean(),
+    showRecentlyAdded: z.boolean(),
+    showHiddenGems: z.boolean(),
+    showCollections: z.boolean(),
+  });
 
 export async function GET() {
   await io();
@@ -16,8 +27,8 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    overview: getAdminOverview(),
-    homepageConfig: getHomepageConfig(),
+    overview: await getAdminOverview(),
+    homepageConfig: await getHomepageConfig(),
   });
 }
 
@@ -27,15 +38,16 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const body = await request.json();
-  if (body.action === "remove_demo_data") {
-    removeAllDemoDataByAdmin();
+  const body = await request.json().catch(() => null);
+  if (body?.action === "remove_demo_data") {
+    await removeAllDemoDataByAdmin();
     return NextResponse.json({ ok: true });
   }
 
-  if (body.homepageConfig) {
-    updateHomepageConfig(body.homepageConfig);
-    return NextResponse.json({ ok: true, homepageConfig: getHomepageConfig() });
+  const config = homepageConfigSchema.safeParse(body?.homepageConfig);
+  if (config.success) {
+    await updateHomepageConfig(config.data);
+    return NextResponse.json({ ok: true, homepageConfig: await getHomepageConfig() });
   }
 
   return NextResponse.json({ error: "Unsupported action." }, { status: 400 });

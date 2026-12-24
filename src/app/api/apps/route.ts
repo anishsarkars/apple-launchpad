@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSubmission, queryDirectory } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { emailAdminsAboutSubmission } from "@/lib/notify";
 import { appSubmissionSchema } from "@/lib/validation";
 import type { ApplePlatform, AppSortOption, PricingModel } from "@/lib/types";
 
@@ -10,7 +12,7 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   const { searchParams } = new URL(request.url);
 
-  const result = queryDirectory({
+  const result = await queryDirectory({
     q: searchParams.get("q") || undefined,
     platformFilter: searchParams.get("platform") || "all",
     platform: (searchParams.get("platform") as ApplePlatform | "all") || "all",
@@ -35,8 +37,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const limited = await rateLimit(`submit:${user.id}`, 10, 3600);
+  if (limited) return limited;
+
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = appSubmissionSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -48,11 +53,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = createSubmission(user, parsed.data);
+    const result = await createSubmission(user, parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
 
+    if (result.app.status === "pending") {
+      after(() => emailAdminsAboutSubmission(user, result.app.name));
+    }
     return NextResponse.json({ app: result.app }, { status: 201 });
   } catch (err) {
     console.error("[api/apps POST]", err);

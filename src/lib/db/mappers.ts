@@ -1,5 +1,5 @@
 import "server-only";
-import type { DatabaseSync } from "node:sqlite";
+import type { Db } from "@/lib/db/client";
 import type {
   AppDetail,
   AppSummary,
@@ -11,21 +11,23 @@ import type {
   Tag,
 } from "@/lib/types";
 
-export function hydrateAppSummaries(
-  db: DatabaseSync,
+function parseScreenshots(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((s): s is string => typeof s === "string")
+    : [];
+}
+
+export async function hydrateAppSummaries(
+  db: Db,
   rows: Array<Record<string, unknown>>,
   viewerId?: string | null
-): AppSummary[] {
+): Promise<AppSummary[]> {
   if (rows.length === 0) return [];
 
   const appIds = rows.map((r) => String(r.id));
   const placeholders = appIds.map(() => "?").join(",");
 
-  const platformRows = db
-    .prepare(
-      `SELECT app_id, platform FROM app_platforms WHERE app_id IN (${placeholders})`
-    )
-    .all(...appIds) as Array<{ app_id: string; platform: ApplePlatform }>;
+  const platformRows = await db.all(`SELECT app_id, platform FROM app_platforms WHERE app_id IN (${placeholders})`, appIds) as Array<{ app_id: string; platform: ApplePlatform }>;
 
   const platformsMap = new Map<string, ApplePlatform[]>();
   for (const p of platformRows) {
@@ -34,42 +36,29 @@ export function hydrateAppSummaries(
     platformsMap.set(p.app_id, list);
   }
 
-  const featuredRows = db
-    .prepare(
-      `SELECT app_id FROM featured_apps WHERE app_id IN (${placeholders})`
-    )
-    .all(...appIds) as Array<{ app_id: string }>;
+  const featuredRows = await db.all(`SELECT app_id FROM featured_apps WHERE app_id IN (${placeholders})`, appIds) as Array<{ app_id: string }>;
   const featuredSet = new Set(featuredRows.map((f) => f.app_id));
+
+  const promotedRows = await db.all<{ app_id: string }>(
+    `SELECT app_id FROM promotions
+     WHERE now() BETWEEN starts_at AND ends_at AND app_id IN (${placeholders})`,
+    appIds
+  );
+  const promotedSet = new Set(promotedRows.map((p) => p.app_id));
 
   const votedSet = new Set<string>();
   const bookmarkedSet = new Set<string>();
   if (viewerId) {
-    const voteRows = db
-      .prepare(
-        `SELECT app_id FROM votes WHERE user_id = ? AND app_id IN (${placeholders})`
-      )
-      .all(viewerId, ...appIds) as Array<{ app_id: string }>;
+    const voteRows = await db.all(`SELECT app_id FROM votes WHERE user_id = ? AND app_id IN (${placeholders})`, [viewerId, ...appIds]) as Array<{ app_id: string }>;
     voteRows.forEach((v) => votedSet.add(v.app_id));
 
-    const bmRows = db
-      .prepare(
-        `SELECT app_id FROM bookmarks WHERE user_id = ? AND app_id IN (${placeholders})`
-      )
-      .all(viewerId, ...appIds) as Array<{ app_id: string }>;
+    const bmRows = await db.all(`SELECT app_id FROM bookmarks WHERE user_id = ? AND app_id IN (${placeholders})`, [viewerId, ...appIds]) as Array<{ app_id: string }>;
     bmRows.forEach((b) => bookmarkedSet.add(b.app_id));
   }
 
   return rows.map((r) => {
     const id = String(r.id);
-    let previewUrl: string | null = null;
-    try {
-      const parsedShots = JSON.parse(String(r.screenshots ?? "[]"));
-      if (Array.isArray(parsedShots) && typeof parsedShots[0] === "string") {
-        previewUrl = parsedShots[0];
-      }
-    } catch {
-      previewUrl = null;
-    }
+    const [previewUrl = null] = parseScreenshots(r.screenshots);
 
     return {
       id,
@@ -97,6 +86,7 @@ export function hydrateAppSummaries(
       isPriceVerified: Boolean(r.is_price_verified),
       status: r.status as AppStatus,
       isFeatured: featuredSet.has(id),
+      isPromoted: promotedSet.has(id),
       isHiddenGem: Boolean(r.is_hidden_gem),
       isDemo: Boolean(r.is_demo),
       upvoteCount: Number(r.upvote_count ?? 0),
@@ -127,22 +117,18 @@ export const BASE_APP_SELECT = `
   JOIN developers d ON d.id = a.developer_id
 `;
 
-export function hydrateAppDetail(
-  db: DatabaseSync,
+export async function hydrateAppDetail(
+  db: Db,
   row: Record<string, unknown>,
   viewerId?: string | null
-): AppDetail {
-  const [summary] = hydrateAppSummaries(db, [row], viewerId);
+): Promise<AppDetail> {
+  const [summary] = await hydrateAppSummaries(db, [row], viewerId);
 
-  const tagRowsRaw = db
-    .prepare(
-      `SELECT t.id, t.slug, t.name
+  const tagRowsRaw = await db.all(`SELECT t.id, t.slug, t.name
        FROM tags t
        JOIN app_tags at ON at.tag_id = t.id
        WHERE at.app_id = ?
-       ORDER BY t.name ASC`
-    )
-    .all(summary.id) as Array<Record<string, unknown>>;
+       ORDER BY t.name ASC`, [summary.id]) as Array<Record<string, unknown>>;
 
   const tagRows: Tag[] = tagRowsRaw.map((t) => ({
     id: String(t.id),
@@ -150,23 +136,11 @@ export function hydrateAppDetail(
     name: String(t.name),
   }));
 
-  const devRow = db
-    .prepare("SELECT * FROM developers WHERE id = ?")
-    .get(summary.developer.id) as Record<string, unknown>;
+  const devRow = await db.get("SELECT * FROM developers WHERE id = ?", [summary.developer.id]) as Record<string, unknown>;
 
-  const featRow = db
-    .prepare("SELECT editorial_note FROM featured_apps WHERE app_id = ?")
-    .get(summary.id) as { editorial_note?: string } | undefined;
+  const featRow = await db.get("SELECT editorial_note FROM featured_apps WHERE app_id = ?", [summary.id]) as { editorial_note?: string } | undefined;
 
-  let screenshots: string[] = [];
-  try {
-    const parsed = JSON.parse(String(row.screenshots ?? "[]"));
-    if (Array.isArray(parsed)) {
-      screenshots = parsed.filter((s) => typeof s === "string");
-    }
-  } catch {
-    screenshots = [];
-  }
+  const screenshots = parseScreenshots(row.screenshots);
 
   const developerFull: Developer = {
     id: String(devRow.id),

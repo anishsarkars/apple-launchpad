@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { deleteCollection, updateCollection } from "@/lib/db";
+import { isUuid } from "@/lib/utils";
 import { collectionUpdateSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -13,8 +14,11 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = collectionUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -23,7 +27,7 @@ export async function PATCH(
       );
     }
 
-    const result = updateCollection(user, id, parsed.data);
+    const result = await updateCollection(user, id, parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 403 });
     }
@@ -47,7 +51,10 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const result = deleteCollection(user, id);
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const result = await deleteCollection(user, id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 403 });
   }

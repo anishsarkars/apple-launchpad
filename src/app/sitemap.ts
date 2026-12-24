@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { io } from "next/cache";
-import { getCollections, getDevelopers, queryDirectory } from "@/lib/db";
+import { getCollections, getDevelopers, getSitemapApps } from "@/lib/db";
 import { getSiteUrl } from "@/lib/utils";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -20,17 +20,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(),
   }));
 
-  const apps = queryDirectory({ pageSize: 100 }).items.map((app) => ({
+  const apps = (await getSitemapApps()).map((app) => ({
     url: `${baseUrl}/apps/${app.slug}`,
-    lastModified: new Date(app.publishedAt || app.createdAt),
+    lastModified: new Date(app.updated_at),
   }));
 
-  const developers = getDevelopers().map((dev) => ({
+  const developers = (await getDevelopers()).map((dev) => ({
     url: `${baseUrl}/developers/${dev.slug}`,
     lastModified: new Date(dev.updatedAt),
   }));
 
-  const collections = getCollections()
+  const collections = (await getCollections())
     .filter((c) => c.isPublic)
     .map((col) => ({
       url: `${baseUrl}/collections/${col.slug}`,

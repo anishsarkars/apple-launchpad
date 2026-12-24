@@ -10,7 +10,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = profileUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -19,7 +19,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const result = updateOwnProfile(user.id, parsed.data);
+    const result = await updateOwnProfile(user.id, parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }

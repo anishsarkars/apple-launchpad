@@ -21,7 +21,7 @@ async function SearchResultsLoader({
   const params = await searchParams;
   const qVal = Array.isArray(params.q) ? params.q[0] : params.q;
   const user = await getCurrentUser();
-  const result = queryDirectory({
+  const result = await queryDirectory({
     q: qVal || "",
     viewerId: user?.id,
     page: 1,
@@ -36,8 +36,8 @@ async function SearchResultsLoader({
         initialTotal={result.total}
         initialPage={result.page}
         initialTotalPages={result.totalPages}
-        categories={getCategories()}
-        tags={getTags()}
+        categories={await getCategories()}
+        tags={await getTags()}
         isAuthenticated={Boolean(user)}
       />
     </div>

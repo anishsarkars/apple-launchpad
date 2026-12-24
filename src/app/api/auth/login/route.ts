@@ -1,15 +1,22 @@
 import { NextResponse } from "next/server";
 import { signInSchema } from "@/lib/validation";
 import { isSupabaseConfigured } from "@/lib/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   authenticateLocalCredentials,
   setLocalSessionCookie,
 } from "@/lib/auth/session";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    if (isSupabaseConfigured()) {
+      // The browser talks to Supabase Auth directly.
+      return NextResponse.json({ error: "Not found." }, { status: 404 });
+    }
+    const limited = await rateLimit(`auth:${clientIp(request)}`, 30, 600);
+    if (limited) return limited;
+
+    const body = await request.json().catch(() => null);
     const parsed = signInSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -18,19 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isSupabaseConfigured()) {
-      const supabase = await createSupabaseServerClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: parsed.data.email,
-        password: parsed.data.password,
-      });
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 401 });
-      }
-      return NextResponse.json({ ok: true });
-    }
-
-    const result = authenticateLocalCredentials(
+    const result = await authenticateLocalCredentials(
       parsed.data.email,
       parsed.data.password
     );

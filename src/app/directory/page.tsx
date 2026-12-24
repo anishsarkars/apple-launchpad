@@ -25,7 +25,7 @@ async function DirectoryLoader({
     return Array.isArray(val) ? val[0] : val;
   };
 
-  const result = queryDirectory({
+  const result = await queryDirectory({
     q: str("q"),
     platformFilter: str("platform") || "all",
     platform: (str("platform") as ApplePlatform | "all") || "all",
@@ -38,8 +38,8 @@ async function DirectoryLoader({
     viewerId: user?.id,
   });
 
-  const categories = getCategories();
-  const tags = getTags();
+  const categories = await getCategories();
+  const tags = await getTags();
 
   return (
     <DirectoryBrowser

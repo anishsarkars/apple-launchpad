@@ -3,8 +3,6 @@
 -- Migration 0001: Initial PostgreSQL / Supabase Schema
 -- ============================================================================
 
-create extension if not exists "pgcrypto";
-
 -- ----------------------------------------------------------------------------
 -- Enums
 -- ----------------------------------------------------------------------------
@@ -331,7 +329,7 @@ create trigger trg_submissions_updated before update on public.submissions
   for each row execute function public.touch_updated_at();
 
 create or replace function public.sync_app_vote_count()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     update public.apps set upvote_count = upvote_count + 1 where id = new.app_id;
@@ -346,7 +344,7 @@ create trigger trg_votes_sync after insert or delete on public.votes
   for each row execute function public.sync_app_vote_count();
 
 create or replace function public.sync_app_bookmark_count()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     update public.apps set bookmark_count = bookmark_count + 1 where id = new.app_id;
@@ -373,6 +371,7 @@ begin
     '',
     'g'
   );
+  base_username := substr(base_username, 1, 19);
   if length(base_username) < 3 then
     base_username := 'user_' || substr(new.id::text, 1, 6);
   end if;
@@ -386,7 +385,7 @@ begin
     new.id,
     coalesce(new.email, new.id::text || '@privaterelay.appleid.com'),
     candidate,
-    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', candidate),
+    substr(coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), new.raw_user_meta_data->>'name', candidate), 1, 80),
     new.raw_user_meta_data->>'avatar_url'
   )
   on conflict (id) do nothing;

@@ -244,23 +244,25 @@ export function AdminDashboardClient({
         description: newCatDesc,
       }),
     });
-    if (res.ok) {
-      const created = await res.json();
-      setCategories((prev) => [
-        ...prev,
-        {
-          id: created.id,
-          slug: created.slug,
-          name: newCatName.trim(),
-          description: newCatDesc.trim(),
-          sortOrder: prev.length + 1,
-          appCount: 0,
-        },
-      ]);
-      setNewCatName("");
-      setNewCatDesc("");
-      showToast("Category created.", "success");
+    const created = await res.json();
+    if (!res.ok) {
+      showToast(created.error || "Could not create category.", "error");
+      return;
     }
+    setCategories((prev) => [
+      ...prev,
+      {
+        id: created.id,
+        slug: created.slug,
+        name: newCatName.trim(),
+        description: newCatDesc.trim(),
+        sortOrder: prev.length + 1,
+        appCount: 0,
+      },
+    ]);
+    setNewCatName("");
+    setNewCatDesc("");
+    showToast("Category created.", "success");
   }
 
   async function handleDeleteCategory(id: string) {
@@ -284,18 +286,17 @@ export function AdminDashboardClient({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "tag", name: newTagName }),
     });
-    if (res.ok) {
-      setTags((prev) => [
-        ...prev,
-        {
-          id: `tag-${newTagName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-          slug: newTagName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-          name: newTagName.trim(),
-        },
-      ]);
-      setNewTagName("");
-      showToast("Tag added.", "success");
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Could not add tag.", "error");
+      return;
     }
+    setTags((prev) => [
+      ...prev,
+      { id: data.id, slug: data.slug, name: newTagName.trim() },
+    ]);
+    setNewTagName("");
+    showToast("Tag added.", "success");
   }
 
   async function handleDeleteTag(id: string) {

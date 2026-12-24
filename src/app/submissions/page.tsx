@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getUserSubmissions } from "@/lib/db";
+import { isBillingConfigured } from "@/lib/billing/dodo";
+import { canPromoteApp, getUserSubmissions } from "@/lib/db";
 import { formatRelativeDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ async function SubmissionsLoader() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/login?next=/submissions");
 
-  const submissions = getUserSubmissions(user.id);
+  const submissions = await getUserSubmissions(user.id);
 
   if (submissions.length === 0) {
     return (
@@ -90,14 +91,23 @@ async function SubmissionsLoader() {
             >
               View
             </Link>
+            {isBillingConfigured() && canPromoteApp(user, sub.app) && (
+              <Link
+                href={`/apps/${sub.app.slug}/promote`}
+                className="rounded-full border border-line-bold bg-surface px-4 py-2 text-xs font-semibold text-ink-soft hover:border-ink-soft"
+              >
+                Promote
+              </Link>
+            )}
             {(sub.status === "draft" ||
               sub.status === "pending" ||
+              sub.status === "rejected" ||
               sub.app.developerFull.isVerified) && (
               <Link
                 href={`/apps/${sub.app.slug}/edit`}
                 className="rounded-full bg-ink-soft px-4 py-2 text-xs font-semibold text-on-ink"
               >
-                Edit
+                {sub.status === "rejected" ? "Edit and resubmit" : "Edit"}
               </Link>
             )}
           </div>

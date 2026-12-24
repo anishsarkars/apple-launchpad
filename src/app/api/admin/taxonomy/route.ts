@@ -10,6 +10,8 @@ import {
   getTags,
   updateCategoryByAdmin,
 } from "@/lib/db";
+import { isUuid } from "@/lib/utils";
+import { adminCategoryUpdateSchema, adminTaxonomyCreateSchema } from "@/lib/validation";
 
 export async function GET() {
   await io();
@@ -17,7 +19,7 @@ export async function GET() {
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
-  return NextResponse.json({ categories: getCategories(), tags: getTags() });
+  return NextResponse.json({ categories: await getCategories(), tags: await getTags() });
 }
 
 export async function POST(request: Request) {
@@ -26,27 +28,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const body = await request.json();
-  if (body.kind === "category") {
-    if (!body.name?.trim()) {
-      return NextResponse.json({ error: "Name is required." }, { status: 400 });
-    }
-    const created = createCategoryByAdmin({
-      name: body.name,
-      description: body.description,
-    });
-    return NextResponse.json(created, { status: 201 });
+  const parsed = adminTaxonomyCreateSchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid request." },
+      { status: 400 }
+    );
   }
 
-  if (body.kind === "tag") {
-    if (!body.name?.trim()) {
-      return NextResponse.json({ error: "Tag name is required." }, { status: 400 });
-    }
-    createTagByAdmin(body.name);
-    return NextResponse.json({ ok: true }, { status: 201 });
+  const { kind, name, description } = parsed.data;
+  const result =
+    kind === "category"
+      ? await createCategoryByAdmin({ name, description })
+      : await createTagByAdmin(name);
+  if ("error" in result) {
+    return NextResponse.json({ error: result.error }, { status: 409 });
   }
-
-  return NextResponse.json({ error: "Invalid kind." }, { status: 400 });
+  return NextResponse.json(result, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -54,11 +54,17 @@ export async function PATCH(request: Request) {
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
-  const body = await request.json();
-  if (!body.id || !body.name?.trim()) {
-    return NextResponse.json({ error: "id and name are required." }, { status: 400 });
+  const parsed = adminCategoryUpdateSchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid request." },
+      { status: 400 }
+    );
   }
-  updateCategoryByAdmin(body.id, { name: body.name, description: body.description });
+  const { id, ...changes } = parsed.data;
+  await updateCategoryByAdmin(id, changes);
   return NextResponse.json({ ok: true });
 }
 
@@ -70,14 +76,14 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const kind = searchParams.get("kind");
   const id = searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "id is required." }, { status: 400 });
+  if (!id || !isUuid(id)) return NextResponse.json({ error: "id is required." }, { status: 400 });
 
   if (kind === "tag") {
-    deleteTagByAdmin(id);
+    await deleteTagByAdmin(id);
     return NextResponse.json({ ok: true });
   }
 
-  const result = deleteCategoryByAdmin(id);
+  const result = await deleteCategoryByAdmin(id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 409 });
   }

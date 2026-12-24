@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toggleBookmark } from "@/lib/db";
+import { isUuid } from "@/lib/utils";
 
 export async function POST(
   _request: Request,
@@ -15,7 +16,10 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const result = toggleBookmark(user.id, id);
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const result = await toggleBookmark(user.id, id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

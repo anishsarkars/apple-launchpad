@@ -1,13 +1,19 @@
 import { NextResponse } from "next/server";
 import { signUpSchema } from "@/lib/validation";
 import { isSupabaseConfigured } from "@/lib/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { registerLocalUser, setLocalSessionCookie } from "@/lib/auth/session";
-import { getSiteUrl } from "@/lib/utils";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    if (isSupabaseConfigured()) {
+      // The browser talks to Supabase Auth directly.
+      return NextResponse.json({ error: "Not found." }, { status: 404 });
+    }
+    const limited = await rateLimit(`auth:${clientIp(request)}`, 30, 600);
+    if (limited) return limited;
+
+    const body = await request.json().catch(() => null);
     const parsed = signUpSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -16,26 +22,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isSupabaseConfigured()) {
-      const supabase = await createSupabaseServerClient();
-      const { error } = await supabase.auth.signUp({
-        email: parsed.data.email,
-        password: parsed.data.password,
-        options: {
-          emailRedirectTo: `${getSiteUrl()}/api/auth/callback`,
-          data: {
-            full_name: parsed.data.fullName,
-            username: parsed.data.username,
-          },
-        },
-      });
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
-      }
-      return NextResponse.json({ ok: true, requiresEmailVerification: true });
-    }
-
-    const result = registerLocalUser(parsed.data);
+    const result = await registerLocalUser(parsed.data);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }

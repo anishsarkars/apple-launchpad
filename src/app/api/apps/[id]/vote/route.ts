@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toggleVote } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/utils";
 
 export async function POST(
   _request: Request,
@@ -14,8 +16,14 @@ export async function POST(
     );
   }
 
+  const limited = await rateLimit(`vote:${user.id}`, 120, 3600);
+  if (limited) return limited;
+
   const { id } = await context.params;
-  const result = toggleVote(user.id, id);
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+  const result = await toggleVote(user.id, id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

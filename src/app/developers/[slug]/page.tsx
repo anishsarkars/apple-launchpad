@@ -16,7 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await io();
   const { slug } = await params;
-  const res = getDeveloperBySlug(slug);
+  const res = await getDeveloperBySlug(slug);
   if (!res) return { title: "Developer Not Found" };
   return {
     title: res.developer.name,
@@ -34,7 +34,7 @@ async function DeveloperLoader({
   await io();
   const { slug } = await params;
   const user = await getCurrentUser();
-  const result = getDeveloperBySlug(slug, user?.id);
+  const result = await getDeveloperBySlug(slug, user?.id);
   if (!result) notFound();
 
   const { developer, apps } = result;
