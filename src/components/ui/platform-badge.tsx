@@ -18,8 +18,8 @@ export function PlatformBadge({
 }) {
   const Icon = PLATFORM_ICON[platform];
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[11.5px] font-medium text-[#52525B]">
-      <Icon className="h-3 w-3 text-[#6B7280]" strokeWidth={1.8} />
+    <span className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-faint px-2 py-0.5 text-[11.5px] font-medium text-ink-dim">
+      <Icon className="h-3 w-3 text-ink-cool" strokeWidth={1.8} />
       {!compact && <span>{PLATFORM_LABELS[platform]}</span>}
     </span>
   );

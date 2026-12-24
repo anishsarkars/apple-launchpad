@@ -65,11 +65,11 @@ function LoginForm() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-[#DDDDDD] bg-white p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-soft">
           Log in or sign up
         </h1>
-        <p className="mt-1.5 text-sm text-[#6B7280]">
+        <p className="mt-1.5 text-sm text-ink-cool">
           Upvote apps, build wishlists, and submit new software.
         </p>
 
@@ -79,22 +79,22 @@ function LoginForm() {
               suppressHydrationWarning
               type="button"
               onClick={handleAppleSignIn}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] text-sm font-semibold text-white hover:bg-black"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink-soft text-sm font-semibold text-on-ink hover:bg-black dark:hover:bg-white"
             >
               <span></span>
               <span>Continue with Apple</span>
             </button>
-            <div className="my-5 flex items-center gap-3 text-xs text-[#6B7280]">
-              <span className="h-px flex-1 bg-[#ECEEF2]" />
+            <div className="my-5 flex items-center gap-3 text-xs text-ink-cool">
+              <span className="h-px flex-1 bg-line-soft" />
               <span>or</span>
-              <span className="h-px flex-1 bg-[#ECEEF2]" />
+              <span className="h-px flex-1 bg-line-soft" />
             </div>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
@@ -102,7 +102,7 @@ function LoginForm() {
           <div>
             <label
               htmlFor="login-email"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Email
             </label>
@@ -115,7 +115,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-ink-soft focus:outline-none"
             />
           </div>
 
@@ -123,13 +123,13 @@ function LoginForm() {
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="login-password"
-                className="block text-xs font-semibold text-[#18181B]"
+                className="block text-xs font-semibold text-ink-soft"
               >
                 Password
               </label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs font-semibold text-[#18181B] hover:underline"
+                className="text-xs font-semibold text-ink-soft hover:underline"
               >
                 Forgot password?
               </Link>
@@ -143,7 +143,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-ink-soft focus:outline-none"
             />
           </div>
 
@@ -151,17 +151,17 @@ function LoginForm() {
             suppressHydrationWarning
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-xl bg-[#18181B] text-white hover:bg-[#27272A] text-sm font-bold disabled:opacity-50 transition-transform active:scale-[0.99]"
+            className="h-12 w-full rounded-xl bg-ink-soft text-on-ink hover:bg-ink-hover text-sm font-bold disabled:opacity-50 transition-transform active:scale-[0.99]"
           >
             {loading ? "Signing in..." : "Continue"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#6B7280]">
+        <p className="mt-6 text-center text-xs text-ink-cool">
           New to Launchpad?{" "}
           <Link
             href={`/auth/register?next=${encodeURIComponent(nextUrl)}`}
-            className="font-semibold text-[#18181B] underline"
+            className="font-semibold text-ink-soft underline"
           >
             Create an account
           </Link>
@@ -173,7 +173,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-sm text-[#6B7280]">Loading…</div>}>
+    <Suspense fallback={<div className="py-20 text-center text-sm text-ink-cool">Loading…</div>}>
       <LoginForm />
     </Suspense>
   );

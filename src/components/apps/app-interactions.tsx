@@ -179,8 +179,8 @@ export function AppInteractions({
         className={cn(
           "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors tabular-nums",
           upvoted
-            ? "border-[#18181B] bg-[#F4F4F5] text-[#18181B]"
-            : "border-[#DDDDDD] bg-white text-[#18181B] hover:border-[#18181B]"
+            ? "border-ink-soft bg-subtle text-ink-soft"
+            : "border-line-bold bg-surface text-ink-soft hover:border-ink-soft"
         )}
       >
         <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
@@ -196,8 +196,8 @@ export function AppInteractions({
         className={cn(
           "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors",
           bookmarked
-            ? "border-[#18181B]/40 bg-[#F4F4F5] text-[#18181B]"
-            : "border-[#DDDDDD] bg-white text-[#18181B] hover:border-[#18181B]"
+            ? "border-ink-soft/40 bg-subtle text-ink-soft"
+            : "border-line-bold bg-surface text-ink-soft hover:border-ink-soft"
         )}
       >
         <Heart
@@ -215,23 +215,23 @@ export function AppInteractions({
             if (!isAuthenticated) return requireAuth();
             setColOpen(!colOpen);
           }}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-sm font-semibold text-[#18181B] hover:border-[#18181B]"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-semibold text-ink-soft hover:border-ink-soft"
         >
-          <FolderPlus className="h-4 w-4 text-[#6B7280]" />
+          <FolderPlus className="h-4 w-4 text-ink-cool" />
           <span>Add to collection</span>
         </button>
 
         {colOpen && (
-          <div className="absolute left-0 top-12 z-30 w-72 rounded-2xl border border-[#DDDDDD] bg-white p-3 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
-            <div className="flex items-center justify-between pb-2 border-b border-[#ECEEF2]">
-              <span className="text-xs font-bold text-[#18181B]">
+          <div className="absolute left-0 top-12 z-30 w-72 rounded-2xl border border-line-bold bg-surface p-3 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
+            <div className="flex items-center justify-between pb-2 border-b border-line-soft">
+              <span className="text-xs font-bold text-ink-soft">
                 Save to a collection
               </span>
               <button
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setColOpen(false)}
-                className="text-[#6B7280] hover:text-[#18181B]"
+                className="text-ink-cool hover:text-ink-soft"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -239,7 +239,7 @@ export function AppInteractions({
 
             <div className="my-2 max-h-44 overflow-y-auto space-y-1">
               {collections.length === 0 ? (
-                <p className="py-2 text-xs text-[#6B7280]">
+                <p className="py-2 text-xs text-ink-cool">
                   You have no collections yet. Create one below.
                 </p>
               ) : (
@@ -251,13 +251,13 @@ export function AppInteractions({
                       key={c.id}
                       type="button"
                       onClick={() => handleAddToCollection(c.id)}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#18181B] hover:bg-[#F7F7F7]"
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-ink-soft hover:bg-hover"
                     >
                       <span className="truncate">{c.title}</span>
                       {added ? (
-                        <Check className="h-3.5 w-3.5 text-[#18181B] shrink-0" />
+                        <Check className="h-3.5 w-3.5 text-ink-soft shrink-0" />
                       ) : (
-                        <Plus className="h-3.5 w-3.5 text-[#6B7280] shrink-0" />
+                        <Plus className="h-3.5 w-3.5 text-ink-cool shrink-0" />
                       )}
                     </button>
                   );
@@ -267,7 +267,7 @@ export function AppInteractions({
 
             <form
               onSubmit={handleCreateCollection}
-              className="flex items-center gap-1.5 border-t border-[#ECEEF2] pt-2"
+              className="flex items-center gap-1.5 border-t border-line-soft pt-2"
             >
               <input
                 suppressHydrationWarning
@@ -275,13 +275,13 @@ export function AppInteractions({
                 value={newColTitle}
                 onChange={(e) => setNewColTitle(e.target.value)}
                 placeholder="New collection title..."
-                className="h-8.5 flex-1 rounded-full border border-[#DDDDDD] bg-[#F7F7F7] px-3 text-xs focus:border-[#18181B] focus:bg-white focus:outline-none"
+                className="h-8.5 flex-1 rounded-full border border-line-bold bg-shell px-3 text-xs focus:border-ink-soft focus:bg-surface focus:outline-none"
               />
               <button
                 suppressHydrationWarning
                 type="submit"
                 disabled={creatingCol || !newColTitle.trim()}
-                className="h-8.5 rounded-full bg-[#18181B] px-3 text-xs font-semibold text-white disabled:opacity-40"
+                className="h-8.5 rounded-full bg-ink-soft px-3 text-xs font-semibold text-on-ink disabled:opacity-40"
               >
                 Create
               </button>
@@ -294,7 +294,7 @@ export function AppInteractions({
         suppressHydrationWarning
         type="button"
         onClick={handleShare}
-        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-sm font-medium text-[#18181B] hover:border-[#18181B]"
+        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-medium text-ink-soft hover:border-ink-soft"
       >
         <Share2 className="h-4 w-4" />
         <span className="hidden sm:inline">Share</span>
@@ -308,7 +308,7 @@ export function AppInteractions({
           setReportOpen(true);
         }}
         title="Report incorrect information"
-        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DDDDDD] bg-white px-4 text-sm font-medium text-[#6B7280] hover:border-[#18181B] hover:text-[#18181B]"
+        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-bold bg-surface px-4 text-sm font-medium text-ink-cool hover:border-ink-soft hover:text-ink-soft"
       >
         <Flag className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Report</span>
@@ -322,30 +322,30 @@ export function AppInteractions({
         >
           <form
             onSubmit={handleSubmitReport}
-            className="w-full max-w-md rounded-2xl border border-[#DDDDDD] bg-white p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-line-bold bg-surface p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#18181B]">
+              <h3 className="text-base font-bold text-ink-soft">
                 Report an issue with {appName}
               </h3>
               <button
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setReportOpen(false)}
-                className="text-[#6B7280] hover:text-[#18181B]"
+                className="text-ink-cool hover:text-ink-soft"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#6B7280] mb-1">
+              <label className="block text-xs font-semibold text-ink-cool mb-1">
                 Reason
               </label>
               <select
                 suppressHydrationWarning
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#DDDDDD] bg-[#F7F7F7] px-3 text-sm"
+                className="h-10 w-full rounded-xl border border-line-bold bg-shell px-3 text-sm"
               >
                 <option>Incorrect pricing or metadata</option>
                 <option>Broken or misleading links</option>
@@ -354,7 +354,7 @@ export function AppInteractions({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#6B7280] mb-1">
+              <label className="block text-xs font-semibold text-ink-cool mb-1">
                 Details (optional)
               </label>
               <textarea
@@ -363,7 +363,7 @@ export function AppInteractions({
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
                 placeholder="Share what should be corrected or reviewed..."
-                className="w-full rounded-xl border border-[#DDDDDD] bg-[#F7F7F7] p-3 text-sm focus:border-[#18181B] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-line-bold bg-shell p-3 text-sm focus:border-ink-soft focus:bg-surface focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -371,7 +371,7 @@ export function AppInteractions({
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setReportOpen(false)}
-                className="rounded-full border border-[#DDDDDD] px-4 py-2 text-xs font-semibold text-[#18181B]"
+                className="rounded-full border border-line-bold px-4 py-2 text-xs font-semibold text-ink-soft"
               >
                 Cancel
               </button>
@@ -379,7 +379,7 @@ export function AppInteractions({
                 suppressHydrationWarning
                 type="submit"
                 disabled={submittingReport}
-                className="rounded-full bg-[#18181B] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-full bg-ink-soft px-5 py-2 text-xs font-semibold text-on-ink disabled:opacity-50"
               >
                 {submittingReport ? "Submitting..." : "Submit report"}
               </button>

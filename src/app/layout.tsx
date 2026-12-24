@@ -9,6 +9,7 @@ import {
 } from "@/components/layout/right-sidebar-server";
 import { Footer } from "@/components/layout/footer";
 import { ToastProvider } from "@/components/ui/toast-provider";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { getSiteUrl } from "@/lib/utils";
 
 const inter = Inter({
@@ -43,19 +44,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="light"
       suppressHydrationWarning
       className={`${inter.variable} ${geistMono.variable} h-full`}
     >
+      <head>
+        {/* Sets the theme before first paint so dark mode never flashes light. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body
         suppressHydrationWarning
-        className="min-h-full bg-[#F7F7F7] text-[#111111]"
+        className="min-h-full bg-shell text-ink"
       >
         <ToastProvider>
           <div className="min-h-screen flex flex-col md:flex-row md:p-2.5 md:gap-2.5">
             <Suspense fallback={<SidebarSkeleton />}>
               <SidebarServer />
             </Suspense>
-            <main className="flex-1 min-w-0 flex flex-col bg-white md:rounded-2xl md:border md:border-[#EBEBEB]">
+            <main className="flex-1 min-w-0 flex flex-col bg-surface md:rounded-2xl md:border md:border-line">
               <div className="flex-1 flex min-w-0">
                 <div className="flex-1 min-w-0">{children}</div>
                 <Suspense fallback={<RightSidebarSkeleton />}>

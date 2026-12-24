@@ -54,7 +54,7 @@ export default function UserProfilePage({
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <Suspense
         fallback={
-          <div className="h-56 rounded-2xl bg-[#F7F7F7]" />
+          <div className="h-56 rounded-2xl bg-shell" />
         }
       >
         <ProfileLoader params={params} />

@@ -33,22 +33,22 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-[#DDDDDD] bg-white p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold text-[#18181B]">
+      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
+        <h1 className="text-2xl font-bold text-ink-soft">
           Reset your password
         </h1>
-        <p className="mt-1.5 text-sm text-[#6B7280]">
+        <p className="mt-1.5 text-sm text-ink-cool">
           Enter your email address to receive a password recovery link.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
           {status && (
-            <div className="rounded-xl border border-[#DDDDDD] bg-[#F7F7F7] px-3.5 py-2.5 text-xs text-[#18181B]">
+            <div className="rounded-xl border border-line-bold bg-shell px-3.5 py-2.5 text-xs text-ink-soft">
               {status}
             </div>
           )}
@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
           <div>
             <label
               htmlFor="recover-email"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Email
             </label>
@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
             />
           </div>
 
@@ -76,14 +76,14 @@ export default function ForgotPasswordPage() {
             suppressHydrationWarning
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-xl bg-[#18181B] text-sm font-bold text-white disabled:opacity-50"
+            className="h-12 w-full rounded-xl bg-ink-soft text-sm font-bold text-on-ink disabled:opacity-50"
           >
             {loading ? "Sending..." : "Send recovery link"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#6B7280]">
-          <Link href="/auth/login" className="font-semibold text-[#18181B] underline">
+        <p className="mt-6 text-center text-xs text-ink-cool">
+          <Link href="/auth/login" className="font-semibold text-ink-soft underline">
             Back to sign in
           </Link>
         </p>

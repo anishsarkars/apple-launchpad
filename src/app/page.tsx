@@ -31,16 +31,16 @@ function DiscoverySection({
   if (apps.length === 0) return null;
 
   return (
-    <section className={first ? "pt-2 pb-12" : "border-t border-[#EBEBEB] py-12"}>
+    <section className={first ? "pt-2 pb-12" : "border-t border-line py-12"}>
       <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
+        <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
           {title}
         </h2>
-        <div className="flex items-center gap-3 text-[13px] text-[#71717A]">
+        <div className="flex items-center gap-3 text-[13px] text-ink-muted">
           {countText && <span className="tabular-nums">{countText}</span>}
           <Link
             href={viewAllHref}
-            className="inline-flex items-center gap-1 font-medium text-[#71717A] hover:text-[#111111] transition-colors"
+            className="inline-flex items-center gap-1 font-medium text-ink-muted hover:text-ink transition-colors"
           >
             <span>View all</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -130,14 +130,14 @@ async function HomeDiscoveryContent() {
       )}
 
       {config.showCollections && data.curatedCollections.length > 0 && (
-        <section className="border-t border-[#EBEBEB] py-12">
+        <section className="border-t border-line py-12">
           <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
               Curated collections
             </h2>
             <Link
               href="/collections"
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#71717A] hover:text-[#111111]"
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-muted hover:text-ink"
             >
               <span>View all</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -149,19 +149,19 @@ async function HomeDiscoveryContent() {
               <Link
                 key={col.id}
                 href={`/collections/${col.slug}`}
-                className="group rounded-2xl border border-[#EBEBEB] bg-white p-5 transition-colors hover:border-[#D4D4D8]"
+                className="group rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-hover"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-[#71717A]">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
-                    <FolderHeart className="h-3.5 w-3.5 text-[#71717A]" />
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                    <FolderHeart className="h-3.5 w-3.5 text-ink-muted" />
                     {col.appCount} apps
                   </span>
                   <span>@{col.owner.username}</span>
                 </div>
-                <h3 className="mt-2.5 text-[15px] font-semibold text-[#111111]">
+                <h3 className="mt-2.5 text-[15px] font-semibold text-ink">
                   {col.title}
                 </h3>
-                <p className="mt-1 line-clamp-2 text-[13px] text-[#71717A]">
+                <p className="mt-1 line-clamp-2 text-[13px] text-ink-muted">
                   {col.description}
                 </p>
               </Link>
@@ -176,12 +176,12 @@ async function HomeDiscoveryContent() {
 function HomeSkeleton() {
   return (
     <div className="space-y-6 pt-2">
-      <div className="h-6 w-44 rounded bg-[#F4F4F5]" />
+      <div className="h-6 w-44 rounded bg-subtle" />
       <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
         {[0, 1, 2, 3].map((card) => (
           <div key={card} className="space-y-3">
-            <div className="aspect-[16/10] rounded-2xl bg-[#F4F4F5]" />
-            <div className="h-11 w-2/3 rounded-lg bg-[#F4F4F5]" />
+            <div className="aspect-[16/10] rounded-2xl bg-subtle" />
+            <div className="h-11 w-2/3 rounded-lg bg-subtle" />
           </div>
         ))}
       </div>
@@ -194,11 +194,11 @@ export default function HomePage() {
     <div className="mx-auto max-w-5xl px-6 py-10 sm:px-10 lg:px-14 lg:py-12">
       {/* Bold Two-Tone Hero (matching reference) */}
       <section className="pb-12">
-        <h1 className="max-w-3xl text-4xl font-bold tracking-[-0.04em] leading-[1.06] text-[#111111] sm:text-[52px]">
+        <h1 className="max-w-3xl text-4xl font-bold tracking-[-0.04em] leading-[1.06] text-ink sm:text-[52px]">
           Try the best Apple apps{" "}
-          <span className="text-[#A1A1AA]">on the Internet</span>
+          <span className="text-ink-faint">on the Internet</span>
         </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#71717A]">
+        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted">
           Genuinely useful, thoughtfully built apps for Mac, iPhone, and iPad, shared by indie developers and makers from around the world.
         </p>
       </section>

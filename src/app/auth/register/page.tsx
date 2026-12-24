@@ -53,22 +53,22 @@ function RegisterForm() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-[#DDDDDD] bg-white p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
-        <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+      <div className="rounded-3xl border border-line-bold bg-surface p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)]">
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-soft">
           Create your account
         </h1>
-        <p className="mt-1.5 text-sm text-[#6B7280]">
+        <p className="mt-1.5 text-sm text-ink-cool">
           Join the community discovering Mac, iPhone, and iPad software.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
           {info && (
-            <div className="rounded-xl border border-[#DDDDDD] bg-[#F7F7F7] px-3.5 py-2.5 text-xs text-[#18181B]">
+            <div className="rounded-xl border border-line-bold bg-shell px-3.5 py-2.5 text-xs text-ink-soft">
               {info}
             </div>
           )}
@@ -76,7 +76,7 @@ function RegisterForm() {
           <div>
             <label
               htmlFor="reg-name"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Full name
             </label>
@@ -88,14 +88,14 @@ function RegisterForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Taylor Reed"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="reg-username"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Username
             </label>
@@ -109,14 +109,14 @@ function RegisterForm() {
                 setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
               }
               placeholder="taylorreed"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm font-mono focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm font-mono focus:border-ink-soft focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="reg-email"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Email
             </label>
@@ -128,14 +128,14 @@ function RegisterForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="reg-password"
-              className="block text-xs font-semibold text-[#18181B] mb-1.5"
+              className="block text-xs font-semibold text-ink-soft mb-1.5"
             >
               Password (minimum 8 characters)
             </label>
@@ -148,7 +148,7 @@ function RegisterForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-xl border border-[#DDDDDD] bg-white px-3.5 text-sm focus:border-[#18181B] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-ink-soft focus:outline-none"
             />
           </div>
 
@@ -156,15 +156,15 @@ function RegisterForm() {
             suppressHydrationWarning
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-xl bg-[#18181B] text-white hover:bg-[#27272A] text-sm font-bold disabled:opacity-50"
+            className="h-12 w-full rounded-xl bg-ink-soft text-on-ink hover:bg-ink-hover text-sm font-bold disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Agree and continue"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#6B7280]">
+        <p className="mt-6 text-center text-xs text-ink-cool">
           Already have an account?{" "}
-          <Link href="/auth/login" className="font-semibold text-[#18181B] underline">
+          <Link href="/auth/login" className="font-semibold text-ink-soft underline">
             Sign in
           </Link>
         </p>
@@ -175,7 +175,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-sm text-[#6B7280]">Loading…</div>}>
+    <Suspense fallback={<div className="py-20 text-center text-sm text-ink-cool">Loading…</div>}>
       <RegisterForm />
     </Suspense>
   );

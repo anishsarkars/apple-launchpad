@@ -165,7 +165,7 @@ export function DirectoryBrowser({
   return (
     <div className="space-y-8">
       {/* Airbnb-style Rounded Filter Controls Bar */}
-      <div className="rounded-2xl border border-[#DDDDDD] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)] space-y-4">
+      <div className="rounded-2xl border border-line-bold bg-surface p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)] space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <form
             onSubmit={(e) => {
@@ -174,14 +174,14 @@ export function DirectoryBrowser({
             }}
             className="relative flex-1"
           >
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-cool" />
             <input
               suppressHydrationWarning
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Filter by app name, developer, or keyword..."
-              className="h-10 w-full rounded-full border border-[#DDDDDD] bg-[#F7F7F7] pl-10 pr-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-full border border-line-bold bg-shell pl-10 pr-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-ink-soft focus:bg-surface focus:outline-none"
             />
           </form>
 
@@ -191,7 +191,7 @@ export function DirectoryBrowser({
               aria-label="Filter by platform"
               value={platform}
               onChange={(e) => updateFilter({ platform: e.target.value })}
-              className="h-10 rounded-full border border-[#DDDDDD] bg-white px-4 text-[13px] font-medium text-[#18181B] hover:border-[#18181B] focus:outline-none"
+              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
             >
               {PLATFORM_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -205,7 +205,7 @@ export function DirectoryBrowser({
               aria-label="Filter by category"
               value={category}
               onChange={(e) => updateFilter({ category: e.target.value })}
-              className="h-10 rounded-full border border-[#DDDDDD] bg-white px-4 text-[13px] font-medium text-[#18181B] hover:border-[#18181B] focus:outline-none"
+              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
             >
               <option value="all">All categories</option>
               {categories.map((c) => (
@@ -220,7 +220,7 @@ export function DirectoryBrowser({
               aria-label="Filter by pricing"
               value={pricing}
               onChange={(e) => updateFilter({ pricing: e.target.value })}
-              className="h-10 rounded-full border border-[#DDDDDD] bg-white px-4 text-[13px] font-medium text-[#18181B] hover:border-[#18181B] focus:outline-none"
+              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
             >
               {PRICING_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -234,7 +234,7 @@ export function DirectoryBrowser({
               aria-label="Sort apps"
               value={sort}
               onChange={(e) => updateFilter({ sort: e.target.value })}
-              className="h-10 rounded-full border border-[#DDDDDD] bg-white px-4 text-[13px] font-medium text-[#18181B] hover:border-[#18181B] focus:outline-none"
+              className="h-10 rounded-full border border-line-bold bg-surface px-4 text-[13px] font-medium text-ink-soft hover:border-ink-soft focus:outline-none"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -245,9 +245,9 @@ export function DirectoryBrowser({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#ECEEF2]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line-soft">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6B7280] mr-1">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-cool mr-1">
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Tags:
             </span>
@@ -257,8 +257,8 @@ export function DirectoryBrowser({
               onClick={() => updateFilter({ tag: "all" })}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 tag === "all"
-                  ? "bg-[#18181B] text-white"
-                  : "bg-[#F7F7F7] text-[#6B7280] hover:text-[#18181B]"
+                  ? "bg-ink-soft text-on-ink"
+                  : "bg-shell text-ink-cool hover:text-ink-soft"
               }`}
             >
               All
@@ -273,8 +273,8 @@ export function DirectoryBrowser({
                 }
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   tag === t.slug
-                    ? "bg-[#18181B] text-white"
-                    : "bg-[#F7F7F7] text-[#6B7280] hover:text-[#18181B]"
+                    ? "bg-ink-soft text-on-ink"
+                    : "bg-shell text-ink-cool hover:text-ink-soft"
                 }`}
               >
                 {t.name}
@@ -282,7 +282,7 @@ export function DirectoryBrowser({
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#6B7280]">
+          <div className="flex items-center gap-3 text-xs text-ink-cool">
             <span className="font-medium tabular-nums">
               {total} {total === 1 ? "app" : "apps"}
             </span>
@@ -291,7 +291,7 @@ export function DirectoryBrowser({
                 suppressHydrationWarning
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 font-semibold text-[#18181B] hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-ink-soft hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
                 Clear all
@@ -306,18 +306,18 @@ export function DirectoryBrowser({
         <div className="grid grid-cols-1 gap-x-6 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <div key={idx} className="space-y-3 animate-pulse">
-              <div className="aspect-[16/10] rounded-2xl bg-[#F7F7F7]" />
-              <div className="h-4 w-2/3 rounded bg-[#F7F7F7]" />
-              <div className="h-3 w-full rounded bg-[#F7F7F7]" />
+              <div className="aspect-[16/10] rounded-2xl bg-shell" />
+              <div className="h-4 w-2/3 rounded bg-shell" />
+              <div className="h-3 w-full rounded bg-shell" />
             </div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DDDDDD] bg-[#F7F7F7] px-6 py-16 text-center">
-          <p className="text-[16px] font-semibold text-[#18181B]">
+        <div className="rounded-2xl border border-dashed border-line-bold bg-shell px-6 py-16 text-center">
+          <p className="text-[16px] font-semibold text-ink-soft">
             No exact matches
           </p>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-ink-cool">
             Try changing or removing some of your filters to see more Apple apps.
           </p>
           {hasActiveFilters && (
@@ -325,7 +325,7 @@ export function DirectoryBrowser({
               suppressHydrationWarning
               type="button"
               onClick={resetFilters}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#18181B] bg-white px-5 py-2.5 text-xs font-semibold text-[#18181B] hover:bg-[#F7F7F7]"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-ink-soft bg-surface px-5 py-2.5 text-xs font-semibold text-ink-soft hover:bg-hover"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset all filters
@@ -346,7 +346,7 @@ export function DirectoryBrowser({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-[#ECEEF2] pt-6 text-xs text-[#6B7280]">
+        <div className="flex items-center justify-between border-t border-line-soft pt-6 text-xs text-ink-cool">
           <span className="font-medium tabular-nums">
             Page {page} of {totalPages}
           </span>
@@ -356,7 +356,7 @@ export function DirectoryBrowser({
               type="button"
               disabled={page <= 1}
               onClick={() => updateFilter({ page: page - 1 })}
-              className="rounded-full border border-[#DDDDDD] bg-white px-4 py-2 font-semibold text-[#18181B] disabled:opacity-40 hover:border-[#18181B]"
+              className="rounded-full border border-line-bold bg-surface px-4 py-2 font-semibold text-ink-soft disabled:opacity-40 hover:border-ink-soft"
             >
               Previous
             </button>
@@ -365,7 +365,7 @@ export function DirectoryBrowser({
               type="button"
               disabled={page >= totalPages}
               onClick={() => updateFilter({ page: page + 1 })}
-              className="rounded-full border border-[#DDDDDD] bg-white px-4 py-2 font-semibold text-[#18181B] disabled:opacity-40 hover:border-[#18181B]"
+              className="rounded-full border border-line-bold bg-surface px-4 py-2 font-semibold text-ink-soft disabled:opacity-40 hover:border-ink-soft"
             >
               Next
             </button>

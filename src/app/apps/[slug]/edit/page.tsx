@@ -24,7 +24,7 @@ async function EditAppLoader({
   if (!app) notFound();
   if (!canUserEditApp(user, app)) {
     return (
-      <div className="rounded-2xl border border-[#e8e8e3] bg-white p-8 text-center text-sm text-[#6e6e73]">
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-muted">
         You do not have permission to edit this application.
       </div>
     );
@@ -47,16 +47,16 @@ export default function EditAppPage({
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <div className="mb-7">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-[#18181B]">
+        <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink-soft">
           Edit Application Details
         </h1>
-        <p className="mt-1 text-sm text-[#6B7280]">
+        <p className="mt-1 text-sm text-ink-cool">
           Update screenshots, description, links, or version details.
         </p>
       </div>
       <Suspense
         fallback={
-          <div className="h-64 rounded-3xl bg-[#F7F7F7]" />
+          <div className="h-64 rounded-3xl bg-shell" />
         }
       >
         <EditAppLoader params={params} />

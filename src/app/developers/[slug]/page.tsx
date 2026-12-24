@@ -46,19 +46,19 @@ async function DeveloperLoader({
 
   return (
     <div className="space-y-10">
-      <header className="rounded-3xl border border-[#DDDDDD] bg-white p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] space-y-5">
+      <header className="rounded-3xl border border-line-bold bg-surface p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#18181B] sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink-soft sm:text-3xl">
                 {developer.name}
               </h1>
               {developer.isVerified && (
-                <BadgeCheck className="h-5 w-5 text-[#18181B]" />
+                <BadgeCheck className="h-5 w-5 text-ink-soft" />
               )}
             </div>
             {developer.description && (
-              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#6B7280]">
+              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-cool">
                 {developer.description}
               </p>
             )}
@@ -75,7 +75,7 @@ async function DeveloperLoader({
                 href={developer.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#18181B] bg-white px-4 text-xs font-semibold text-[#18181B] hover:bg-[#F7F7F7]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink-soft bg-surface px-4 text-xs font-semibold text-ink-soft hover:bg-hover"
               >
                 <Globe className="h-3.5 w-3.5" />
                 <span>Website</span>
@@ -87,7 +87,7 @@ async function DeveloperLoader({
                 href={developer.twitterUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1 rounded-full border border-[#DDDDDD] bg-white px-4 text-xs font-semibold text-[#6B7280] hover:border-[#18181B] hover:text-[#18181B]"
+                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-cool hover:border-ink-soft hover:text-ink-soft"
               >
                 <span>X / Twitter</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -98,7 +98,7 @@ async function DeveloperLoader({
                 href={developer.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1 rounded-full border border-[#DDDDDD] bg-white px-4 text-xs font-semibold text-[#6B7280] hover:border-[#18181B] hover:text-[#18181B]"
+                className="inline-flex h-10 items-center gap-1 rounded-full border border-line-bold bg-surface px-4 text-xs font-semibold text-ink-cool hover:border-ink-soft hover:text-ink-soft"
               >
                 <span>GitHub</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -111,11 +111,11 @@ async function DeveloperLoader({
       </header>
 
       <section className="space-y-5">
-        <h2 className="text-xl font-bold text-[#18181B]">
+        <h2 className="text-xl font-bold text-ink-soft">
           Published Applications ({apps.length})
         </h2>
         {apps.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#DDDDDD] bg-[#F7F7F7] p-12 text-center text-sm text-[#6B7280]">
+          <div className="rounded-2xl border border-dashed border-line-bold bg-shell p-12 text-center text-sm text-ink-cool">
             No published applications listed yet.
           </div>
         ) : (
@@ -143,7 +143,7 @@ export default function DeveloperDetailPage({
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <Suspense
         fallback={
-          <div className="h-56 rounded-2xl bg-[#F7F7F7]" />
+          <div className="h-56 rounded-2xl bg-shell" />
         }
       >
         <DeveloperLoader params={params} />

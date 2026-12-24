@@ -105,7 +105,7 @@ export function AppCard({
   return (
     <article className="group relative flex flex-col">
       {/* Clean Showcase Screenshot Frame */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#EBEBEB] bg-[#F7F7F7]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-shell">
         <img
           src={app.previewUrl || app.iconUrl}
           alt={`${app.name} preview`}
@@ -121,16 +121,16 @@ export function AppCard({
             alt={`${app.name} icon`}
             width={44}
             height={44}
-            className="h-11 w-11 shrink-0 rounded-[11px] border border-[#EBEBEB] bg-white object-cover"
+            className="h-11 w-11 shrink-0 rounded-[11px] border border-line bg-surface object-cover"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               {typeof rank === "number" && (
-                <span className="text-xs font-medium text-[#A1A1AA] tabular-nums">
+                <span className="text-xs font-medium text-ink-faint tabular-nums">
                   #{rank}
                 </span>
               )}
-              <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-[#111111] truncate">
+              <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink truncate">
                 <Link
                   href={`/apps/${app.slug}`}
                   className="after:absolute after:inset-0 after:content-['']"
@@ -139,15 +139,15 @@ export function AppCard({
                 </Link>
               </h3>
               {app.isDemo && (
-                <span className="rounded border border-[#EBEBEB] bg-[#FAFAFA] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
+                <span className="rounded border border-line bg-faint px-1.5 py-0.5 text-[10px] font-medium text-ink-faint">
                   Demo
                 </span>
               )}
             </div>
-            <p className="mt-0.5 line-clamp-1 text-[13px] text-[#71717A]">
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-muted">
               {app.tagline}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-[#A1A1AA] truncate">
+            <p className="mt-0.5 text-[11.5px] text-ink-faint truncate">
               {platformsText || "Universal"} · {app.category.name} ·{" "}
               {PRICING_LABELS[app.pricingModel]}
             </p>
@@ -166,8 +166,8 @@ export function AppCard({
             className={cn(
               "flex h-8 w-8 items-center justify-center rounded-lg border transition-colors",
               bookmarked
-                ? "border-[#111111] bg-[#111111] text-white"
-                : "border-[#E4E4E7] bg-white text-[#71717A] hover:border-[#D4D4D8] hover:text-[#111111]"
+                ? "border-ink bg-ink text-on-ink"
+                : "border-line-strong bg-surface text-ink-muted hover:border-line-hover hover:text-ink"
             )}
           >
             <Bookmark
@@ -187,8 +187,8 @@ export function AppCard({
             className={cn(
               "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors tabular-nums",
               upvoted
-                ? "border-[#111111] bg-[#111111] text-white"
-                : "border-[#E4E4E7] bg-white text-[#111111] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
+                ? "border-ink bg-ink text-on-ink"
+                : "border-line-strong bg-surface text-ink hover:border-line-hover hover:bg-faint"
             )}
           >
             <ArrowUp className="h-3 w-3" strokeWidth={2.2} />

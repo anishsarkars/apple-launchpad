@@ -89,37 +89,37 @@ function CommentNode({
   }
 
   return (
-    <div className={depth > 0 ? "ml-6 border-l border-[#ECEEF2] pl-4" : ""}>
+    <div className={depth > 0 ? "ml-6 border-l border-line-soft pl-4" : ""}>
       <div className="py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Link
               href={`/u/${comment.author.username}`}
-              className="text-[13.5px] font-bold text-[#18181B] hover:text-[#18181B]"
+              className="text-[13.5px] font-bold text-ink-soft hover:text-ink-soft"
             >
               {comment.author.fullName}
             </Link>
-            <span className="text-xs text-[#6B7280]">
+            <span className="text-xs text-ink-cool">
               @{comment.author.username}
             </span>
             {comment.author.role === "admin" && (
-              <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-semibold text-[#18181B]">
+              <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
                 Curator
               </span>
             )}
-            <span className="text-xs text-[#B0B0B0]">·</span>
-            <span className="text-xs text-[#6B7280]">
+            <span className="text-xs text-ink-ghost">·</span>
+            <span className="text-xs text-ink-cool">
               {formatRelativeDate(comment.createdAt)}
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs text-[#6B7280]">
+          <div className="flex items-center gap-2.5 text-xs text-ink-cool">
             {viewerId && depth < 2 && (
               <button
                 suppressHydrationWarning
                 type="button"
                 onClick={() => setReplyOpen(!replyOpen)}
-                className="inline-flex items-center gap-1 font-medium hover:text-[#18181B]"
+                className="inline-flex items-center gap-1 font-medium hover:text-ink-soft"
               >
                 <Reply className="h-3 w-3" />
                 Reply
@@ -131,7 +131,7 @@ function CommentNode({
                 type="button"
                 onClick={handleReport}
                 title="Report comment"
-                className="hover:text-[#18181B]"
+                className="hover:text-ink-soft"
               >
                 <Flag className="h-3 w-3" />
               </button>
@@ -142,7 +142,7 @@ function CommentNode({
                 type="button"
                 onClick={handleDelete}
                 title="Delete comment"
-                className="hover:text-red-600"
+                className="hover:text-red-600 dark:hover:text-red-400"
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -150,7 +150,7 @@ function CommentNode({
           </div>
         </div>
 
-        <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-relaxed text-[#18181B]">
+        <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-relaxed text-ink-soft">
           {comment.body}
         </p>
 
@@ -162,13 +162,13 @@ function CommentNode({
               value={replyBody}
               onChange={(e) => setReplyBody(e.target.value)}
               placeholder={`Reply to ${comment.author.fullName}...`}
-              className="h-9 flex-1 rounded-full border border-[#DDDDDD] bg-[#F7F7F7] px-4 text-sm focus:border-[#18181B] focus:bg-white focus:outline-none"
+              className="h-9 flex-1 rounded-full border border-line-bold bg-shell px-4 text-sm focus:border-ink-soft focus:bg-surface focus:outline-none"
             />
             <button
               suppressHydrationWarning
               type="submit"
               disabled={submitting || !replyBody.trim()}
-              className="h-9 rounded-full bg-[#18181B] px-4 text-xs font-semibold text-white disabled:opacity-40"
+              className="h-9 rounded-full bg-ink-soft px-4 text-xs font-semibold text-on-ink disabled:opacity-40"
             >
               Reply
             </button>
@@ -253,10 +253,10 @@ export function CommentSection({
   }
 
   return (
-    <section className="space-y-5 pt-6 border-t border-[#ECEEF2]">
+    <section className="space-y-5 pt-6 border-t border-line-soft">
       <div className="flex items-center gap-2">
-        <MessageSquare className="h-5 w-5 text-[#18181B]" />
-        <h2 className="text-lg font-bold text-[#18181B]">
+        <MessageSquare className="h-5 w-5 text-ink-soft" />
+        <h2 className="text-lg font-bold text-ink-soft">
           Community Discussion
         </h2>
       </div>
@@ -269,36 +269,36 @@ export function CommentSection({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Share your workflow, tips, or thoughtful feedback..."
-            className="w-full rounded-2xl border border-[#DDDDDD] bg-white p-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:outline-none"
+            className="w-full rounded-2xl border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-ink-soft focus:outline-none"
           />
           <div className="flex justify-end">
             <button
               suppressHydrationWarning
               type="submit"
               disabled={submitting || body.trim().length < 2}
-              className="rounded-full bg-[#18181B] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-40 hover:bg-black"
+              className="rounded-full bg-ink-soft px-5 py-2.5 text-xs font-semibold text-on-ink disabled:opacity-40 hover:bg-black dark:hover:bg-white"
             >
               {submitting ? "Posting..." : "Post comment"}
             </button>
           </div>
         </form>
       ) : (
-        <div className="rounded-2xl border border-[#DDDDDD] bg-[#F7F7F7] p-5 flex items-center justify-between gap-4">
-          <p className="text-sm text-[#6B7280]">
+        <div className="rounded-2xl border border-line-bold bg-shell p-5 flex items-center justify-between gap-4">
+          <p className="text-sm text-ink-cool">
             Sign in to share feedback or join the conversation.
           </p>
           <Link
             href={`/auth/login?next=/apps/${appSlug}`}
-            className="shrink-0 rounded-full bg-[#18181B] px-5 py-2 text-xs font-semibold text-white"
+            className="shrink-0 rounded-full bg-ink-soft px-5 py-2 text-xs font-semibold text-on-ink"
           >
             Sign in
           </Link>
         </div>
       )}
 
-      <div className="divide-y divide-[#ECEEF2] rounded-2xl border border-[#ECEEF2] bg-white px-5">
+      <div className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface px-5">
         {comments.length === 0 ? (
-          <p className="py-10 text-center text-sm text-[#6B7280]">
+          <p className="py-10 text-center text-sm text-ink-cool">
             No comments yet. Start the discussion above.
           </p>
         ) : (
