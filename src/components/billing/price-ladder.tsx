@@ -15,19 +15,19 @@ function describeTier(tier: number, offer: ListingOffer): string {
 export function PriceLadder({ offer }: { offer: ListingOffer }) {
   return (
     <div>
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {LISTING_PRICES.map((price, tier) => (
           <li
             key={price}
             aria-current={tier === offer.tier ? "step" : undefined}
             className={cn(
-              "rounded-2xl px-5 py-4",
-              tier === offer.tier ? "ring-2 ring-accent" : "bg-faint text-ink-muted"
+              "rounded-md px-5 py-4",
+              tier === offer.tier ? "bg-accent text-on-accent" : "bg-faint text-ink-muted"
             )}
           >
             <p
               className={cn(
-                "text-2xl font-semibold tracking-[-0.02em]",
+                "text-4xl font-medium tracking-[-0.045em]",
                 tier < offer.tier && "line-through"
               )}
             >

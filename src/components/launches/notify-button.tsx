@@ -60,17 +60,19 @@ export function NotifyButton({
       aria-pressed={following}
       aria-label={`Notify me when ${appName} launches`}
       className={cn(
-        "relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-medium transition-colors",
-        size === "lg" ? "h-10 px-6 text-[15px]" : "h-8 px-3.5 text-[13px]",
+        "relative z-20 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-medium transition-colors",
+        size === "lg" ? "h-10 px-6 text-[15px]" : "h-8 min-w-8 px-2 text-[13px] sm:px-3.5",
         following
           ? "bg-subtle text-ink-muted"
           : size === "lg"
             ? "bg-accent text-on-accent hover:bg-accent-hover"
-            : "bg-subtle text-accent-text hover:bg-skeleton"
+            : "bg-subtle hover:bg-accent hover:text-on-accent"
       )}
     >
       <Icon className="h-3.5 w-3.5" strokeWidth={2.2} />
-      {following ? "On the list" : "Notify me"}
+      <span className={cn(size === "sm" && "hidden sm:inline")}>
+        {following ? "On the list" : "Notify me"}
+      </span>
     </button>
   );
 }

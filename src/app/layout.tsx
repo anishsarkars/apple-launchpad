@@ -34,6 +34,7 @@ export const metadata: Metadata = {
       "Discover well-made Mac and iOS apps, straight from the people who build them.",
     siteName: "Launchpad",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

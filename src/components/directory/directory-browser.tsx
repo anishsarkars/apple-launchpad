@@ -71,7 +71,7 @@ export function DirectoryBrowser({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex rounded-full bg-faint p-1" role="group" aria-label="Platform">
           {PLATFORMS.map((option) => (
             <button
@@ -83,7 +83,7 @@ export function DirectoryBrowser({
               className={cn(
                 "rounded-full px-4 py-1 text-sm",
                 platform === option.value
-                  ? "bg-surface font-medium text-ink shadow-sm dark:bg-line-bold"
+                  ? "bg-accent font-medium text-on-accent"
                   : "text-ink-muted hover:text-ink"
               )}
             >
@@ -157,27 +157,32 @@ export function DirectoryBrowser({
         </select>
       </div>
 
-      <div className="mt-8 flex items-center gap-4 border-b border-line pb-3 text-sm text-ink-muted">
+      <div
+        className={cn(
+          "mb-3 mt-5 flex items-center gap-4 px-1 text-[13px] text-ink-muted",
+          !hasFilters && "sr-only"
+        )}
+      >
         <span className="tabular-nums" aria-live="polite">
           {total} {total === 1 ? "app" : "apps"}
           {get("tag") && ` tagged “${get("tag")}”`}
         </span>
         {hasFilters && (
-          <Link href="/directory" className="text-accent-text hover:underline">
+          <Link href="/directory" className="link">
             Clear filters
           </Link>
         )}
       </div>
 
       {items.length === 0 ? (
-        <div className="py-24 text-center">
+        <div className="rounded-md bg-surface py-24 text-center">
           <p className="text-xl font-semibold">No apps found</p>
           <p className="mt-1 text-ink-muted">Try a different search or filter.</p>
         </div>
       ) : (
         <div
           className={cn(
-            "grid grid-cols-1 gap-x-12 transition-opacity md:grid-cols-2",
+            "tiles transition-opacity",
             isPending && "opacity-50"
           )}
         >
@@ -193,7 +198,7 @@ export function DirectoryBrowser({
           className="mt-8 flex items-center justify-center gap-6 text-sm"
         >
           {page > 1 && (
-            <Link href={hrefWith({ page: String(page - 1) })} className="text-accent-text hover:underline">
+            <Link href={hrefWith({ page: String(page - 1) })} className="link">
               Previous
             </Link>
           )}
@@ -201,7 +206,7 @@ export function DirectoryBrowser({
             Page {page} of {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={hrefWith({ page: String(page + 1) })} className="text-accent-text hover:underline">
+            <Link href={hrefWith({ page: String(page + 1) })} className="link">
               Next
             </Link>
           )}

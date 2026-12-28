@@ -264,7 +264,7 @@ export function CommentSection({
 
   return (
     <section className="space-y-5 border-t border-line pt-10">
-      <h2 className="text-2xl font-semibold tracking-[-0.025em]">Comments</h2>
+      <h2 className="text-3xl font-medium tracking-[-0.035em]">Comments</h2>
 
       {viewerId ? (
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -278,7 +278,7 @@ export function CommentSection({
                 ? "Say hello: why did you make this app?"
                 : "What do you think of this app?"
             }
-            className="w-full rounded-2xl border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-line-bold bg-surface p-4 text-sm text-ink-soft placeholder:text-ink-cool focus:border-accent focus:outline-none"
           />
           <div className="flex justify-end">
             <button
@@ -292,7 +292,7 @@ export function CommentSection({
           </div>
         </form>
       ) : (
-        <div className="rounded-2xl bg-faint p-5 flex items-center justify-between gap-4">
+        <div className="rounded-md bg-faint p-5 flex items-center justify-between gap-4">
           <p className="text-sm text-ink-cool">
             Sign in to comment.
           </p>

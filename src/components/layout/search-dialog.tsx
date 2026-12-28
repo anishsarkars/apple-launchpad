@@ -48,7 +48,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-md border border-line bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <form
@@ -82,7 +82,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                 key={app.id}
                 href={`/apps/${app.slug}`}
                 onClick={onClose}
-                className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-hover"
+                className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-hover"
               >
                 <img src={app.icon_url} alt="" className="h-10 w-10 rounded-[10px]" />
                 <span className="min-w-0">

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCategories } from "@/lib/db";
+import { GroupTile, TilesSkeleton } from "@/components/ui/tile";
 import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
@@ -13,40 +13,40 @@ export const metadata: Metadata = {
 
 async function CategoriesGrid() {
   await io();
-  const categories = await getCategories();
+  const categories = (await getCategories()).filter((c) => c.appCount);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {categories.map((cat) => (
-        <Link
-          key={cat.id}
-          href={`/directory?category=${cat.slug}`}
-          className="rounded-2xl bg-faint p-6 hover:bg-subtle"
-        >
-          <h2 className="text-[17px] font-semibold">{cat.name}</h2>
-          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-            {cat.description}
-          </p>
-          <p className="mt-3 text-xs text-ink-faint">
-            {cat.appCount ?? 0} {cat.appCount === 1 ? "app" : "apps"}
-          </p>
-        </Link>
-      ))}
-    </div>
+    <>
+      <PageHeader title="Categories" count={categories.length || undefined} />
+      {categories.length === 0 && (
+        <p className="rounded-md bg-surface py-24 text-center text-ink-muted">
+          Categories appear here as apps launch.
+        </p>
+      )}
+      <div className="tiles">
+        {categories.map((cat) => (
+          <GroupTile
+            key={cat.id}
+            href={`/directory?category=${cat.slug}`}
+            label={`${cat.appCount ?? 0} ${cat.appCount === 1 ? "app" : "apps"}`}
+            title={cat.name}
+            covers={cat.covers ?? []}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 
 export default function CategoriesPage() {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
-      <PageHeader title="Categories" />
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-36 rounded-2xl bg-faint" />
-            ))}
-          </div>
+          <>
+            <PageHeader title="Categories" />
+            <TilesSkeleton />
+          </>
         }
       >
         <CategoriesGrid />

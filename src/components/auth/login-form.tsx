@@ -65,7 +65,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               suppressHydrationWarning
               type="button"
               onClick={handleAppleSignIn}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-on-accent hover:bg-accent-hover"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               <span></span>
               <span>Continue with Apple</span>
@@ -80,7 +80,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
+            <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
@@ -101,7 +101,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -129,7 +129,7 @@ export function LoginForm({ useSupabase }: { useSupabase: boolean }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm text-ink-soft focus:border-accent focus:outline-none"
             />
           </div>
 

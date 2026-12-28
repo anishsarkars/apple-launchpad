@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, Edit3, FolderHeart, Globe, Upload } from "lucide-react";
 import type { AppSummary, Collection, PublicUser } from "@/lib/types";
 import { AppCard } from "@/components/ui/app-card";
+import { GroupTile } from "@/components/ui/tile";
 import { useToast } from "@/components/ui/toast-provider";
 
 export function ProfileClient({
@@ -192,7 +193,7 @@ export function ProfileClient({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -209,7 +210,7 @@ export function ProfileClient({
                       e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")
                     )
                   }
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm font-mono"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm font-mono"
                 />
               </div>
             </div>
@@ -223,7 +224,7 @@ export function ProfileClient({
                 rows={2}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm"
+                className="w-full rounded-md border border-line-bold bg-surface p-3 text-sm"
               />
             </div>
 
@@ -238,7 +239,7 @@ export function ProfileClient({
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://..."
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -251,7 +252,7 @@ export function ProfileClient({
                   value={twitterHandle}
                   onChange={(e) => setTwitterHandle(e.target.value)}
                   placeholder="handle"
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -264,7 +265,7 @@ export function ProfileClient({
                   value={githubHandle}
                   onChange={(e) => setGithubHandle(e.target.value)}
                   placeholder="handle"
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
             </div>
@@ -346,26 +347,20 @@ export function ProfileClient({
         />
       )}
       {tab === "collections" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="tiles">
           {collections.length === 0 ? (
-            <p className="col-span-full rounded-2xl bg-faint p-10 text-center text-sm text-ink-cool">
+            <p className="col-span-full rounded-md bg-faint p-10 text-center text-sm text-ink-cool">
               No collections yet.
             </p>
           ) : (
             collections.map((c) => (
-              <Link
+              <GroupTile
                 key={c.id}
                 href={`/collections/${c.slug}`}
-                className="rounded-2xl bg-faint p-6 hover:bg-subtle"
-              >
-                <h3 className="text-[17px] font-semibold">{c.title}</h3>
-                {c.description && (
-                  <p className="mt-1 text-sm text-ink-muted">{c.description}</p>
-                )}
-                <p className="mt-3 text-xs text-ink-faint">
-                  {c.appCount} {c.appCount === 1 ? "app" : "apps"}
-                </p>
-              </Link>
+                label={`${c.appCount} ${c.appCount === 1 ? "app" : "apps"}`}
+                title={c.title}
+                covers={c.covers}
+              />
             ))
           )}
         </div>
@@ -385,13 +380,13 @@ function AppGridEmptyOrList({
 }) {
   if (apps.length === 0) {
     return (
-      <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+      <div className="rounded-md bg-faint p-12 text-center text-sm text-ink-cool">
         {empty}
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+    <div className="tiles">
       {apps.map((app) => (
         <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
       ))}

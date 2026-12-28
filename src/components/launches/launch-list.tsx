@@ -1,43 +1,88 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { NotifyButton } from "@/components/launches/notify-button";
 import { AppCard } from "@/components/ui/app-card";
+import { Section, TILE } from "@/components/ui/tile";
 import type { LaunchEntry, PastWeek, UpcomingLaunch } from "@/lib/db";
 import { formatLaunchDay, formatWeek } from "@/lib/launch";
+import type { ListingOffer } from "@/lib/pricing";
+import { cn } from "@/lib/utils";
 
-export function LaunchList({
+export function LaunchGrid({
   launches,
   isAuthenticated,
+  children,
 }: {
   launches: LaunchEntry[];
   isAuthenticated: boolean;
+  /** A last tile, after the apps. */
+  children?: React.ReactNode;
 }) {
   return (
-    <ol>
+    <ol className="tiles">
       {launches.map(({ app, rank }) => (
         <li key={app.id}>
           <AppCard app={app} rank={rank} isAuthenticated={isAuthenticated} />
         </li>
       ))}
+      {children && <li>{children}</li>}
     </ol>
   );
 }
 
-export function EmptyWeek({ title, text }: { title: string; text: string }) {
+/** The current price, as the last tile of the launch board. */
+export function LaunchYoursTile({ offer }: { offer: ListingOffer }) {
   return (
-    <div className="mt-6 rounded-3xl bg-faint px-6 py-14 text-center">
-      <p className="text-xl font-semibold">{title}</p>
-      <p className="mx-auto mt-1 max-w-sm text-ink-muted">{text}</p>
-      <Link
-        href="/submit"
-        className="mt-5 inline-block rounded-full bg-accent px-5 py-2 text-[15px] font-medium text-on-accent hover:bg-accent-hover"
-      >
+    <Link href="/submit" className={cn(TILE, "bg-accent text-on-accent")}>
+      <span className="label flex h-5 items-center justify-between">
+        Your app
+        <ArrowUpRight
+          className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          strokeWidth={1.6}
+          aria-hidden
+        />
+      </span>
+      <span className="flex min-h-0 flex-1 items-center justify-center text-[clamp(3.5rem,9vw,7.5rem)] font-medium tracking-[-0.06em]">
+        ${offer.price}
+      </span>
+      <span className="text-[15px] font-medium leading-tight tracking-[-0.01em] sm:text-[17px]">
         Launch your app
-      </Link>
+      </span>
+      <span className="mt-1 text-[13px] opacity-70">
+        {offer.slotsLeft === null
+          ? "One payment, no subscription"
+          : `${offer.slotsLeft} left, then $${offer.nextPrice}`}
+      </span>
+    </Link>
+  );
+}
+
+export function EmptyWeek({
+  title,
+  text,
+  showButton = true,
+}: {
+  title: string;
+  text: string;
+  showButton?: boolean;
+}) {
+  return (
+    <div className="flex min-h-72 flex-col items-center justify-center rounded-md bg-surface px-6 py-14 text-center">
+      <p className="text-2xl font-medium tracking-[-0.03em]">{title}</p>
+      <p className="mx-auto mt-2 max-w-sm text-ink-muted">{text}</p>
+      {showButton && (
+        <Link
+          href="/submit"
+          className="mt-6 rounded-full bg-accent px-5 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
+        >
+          Launch your app
+        </Link>
+      )}
     </div>
   );
 }
 
-export function UpcomingList({
+export function UpcomingGrid({
   launches,
   isAuthenticated,
 }: {
@@ -45,39 +90,25 @@ export function UpcomingList({
   isAuthenticated: boolean;
 }) {
   return (
-    <ul>
-      {launches.map(({ app, followers, isFollowing }) => (
-        <li
-          key={app.id}
-          className="relative flex items-center gap-4 border-b border-line py-4"
-        >
-          <img
-            src={app.iconUrl}
-            alt=""
-            className="h-16 w-16 shrink-0 rounded-[15px] object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[17px] font-semibold tracking-[-0.015em]">
-              <Link
-                href={`/apps/${app.slug}`}
-                className="after:absolute after:inset-0 after:content-['']"
-              >
-                {app.name}
-              </Link>
-            </h3>
-            <p className="truncate text-sm text-ink-muted">{app.tagline}</p>
-            {followers > 0 && (
-              <p className="mt-0.5 text-xs text-ink-faint">
-                {followers} waiting for the launch
-              </p>
-            )}
-          </div>
-          <NotifyButton
-            appId={app.id}
-            appSlug={app.slug}
-            appName={app.name}
-            initialFollowing={isFollowing}
-            isAuthenticated={isAuthenticated}
+    <ul className="tiles">
+      {launches.map(({ app, week, followers, isFollowing }) => (
+        <li key={app.id}>
+          <AppCard
+            app={app}
+            label={
+              followers > 0
+                ? `${followers} waiting`
+                : formatLaunchDay(week).replace("Monday, ", "")
+            }
+            action={
+              <NotifyButton
+                appId={app.id}
+                appSlug={app.slug}
+                appName={app.name}
+                initialFollowing={isFollowing}
+                isAuthenticated={isAuthenticated}
+              />
+            }
           />
         </li>
       ))}
@@ -85,40 +116,24 @@ export function UpcomingList({
   );
 }
 
-const PLACE = ["bg-gold", "bg-silver", "bg-bronze"];
-
-/** The top three of a closed week. */
-export function Winners({ past }: { past: PastWeek }) {
+/** The top three of a closed week, with the votes that decided it. */
+export function WinnersGrid({ past }: { past: PastWeek }) {
   return (
-    <ol className="space-y-1">
+    <ol className="tiles">
       {past.winners.map(({ app, rank, votes }) => (
         <li key={app.id}>
-          <Link
-            href={`/apps/${app.slug}`}
-            className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-subtle"
-          >
-            <span className="relative shrink-0">
-              <img
-                src={app.iconUrl}
-                alt=""
-                className="h-11 w-11 rounded-[11px] object-cover"
-              />
-              <span
-                className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-on-medal ${PLACE[rank - 1] ?? "bg-silver"}`}
-              >
-                <span className="sr-only">Place </span>
-                {rank}
+          <AppCard
+            app={app}
+            rank={rank}
+            action={
+              <span className="shrink-0 text-[13px] tabular-nums text-ink-muted">
+                {votes}
+                <span className="sr-only sm:not-sr-only">
+                  {votes === 1 ? " upvote" : " upvotes"}
+                </span>
               </span>
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-medium">
-                {app.name}
-              </span>
-              <span className="block text-xs text-ink-muted">
-                {votes} {votes === 1 ? "upvote" : "upvotes"}
-              </span>
-            </span>
-          </Link>
+            }
+          />
         </li>
       ))}
     </ol>
@@ -126,31 +141,16 @@ export function Winners({ past }: { past: PastWeek }) {
 }
 
 export function PastWeeks({ weeks }: { weeks: PastWeek[] }) {
-  if (weeks.length === 0) return null;
-  return (
-    <section className="mt-16">
-      <h2 className="text-2xl font-semibold tracking-[-0.025em]">Past weeks</h2>
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {weeks.map((past) => (
-          <div key={past.week} className="rounded-3xl bg-faint p-6">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-              <h3 className="text-[15px] font-semibold">
-                {formatWeek(past.week)}
-              </h3>
-              <Link
-                href={`/launches/${past.week}`}
-                aria-label={`Results for ${formatWeek(past.week)}`}
-                className="shrink-0 text-sm text-accent-text hover:underline"
-              >
-                {past.total === 1 ? "1 app" : `All ${past.total} apps`}
-              </Link>
-            </div>
-            <Winners past={past} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+  return weeks.map((past) => (
+    <Section
+      key={past.week}
+      title={formatWeek(past.week)}
+      href={`/launches/${past.week}`}
+      linkLabel={past.total === 1 ? "1 app" : `All ${past.total} apps`}
+    >
+      <WinnersGrid past={past} />
+    </Section>
+  ));
 }
 
 /** Upcoming launches under a heading for each launch day. */
@@ -162,15 +162,12 @@ export function UpcomingWeeks({
   isAuthenticated: boolean;
 }) {
   const weeks = [...new Set(launches.map((l) => l.week))];
-  return weeks.map((week) => (
-    <section key={week} className="mb-12">
-      <h2 className="border-b border-line pb-3 text-xl font-semibold tracking-[-0.02em]">
-        {formatLaunchDay(week)}
-      </h2>
-      <UpcomingList
-        launches={launches.filter((l) => l.week === week)}
-        isAuthenticated={isAuthenticated}
-      />
-    </section>
-  ));
+  return weeks.map((week) => {
+    const apps = launches.filter((l) => l.week === week);
+    return (
+      <Section key={week} title={formatLaunchDay(week)} count={apps.length}>
+        <UpcomingGrid launches={apps} isAuthenticated={isAuthenticated} />
+      </Section>
+    );
+  });
 }

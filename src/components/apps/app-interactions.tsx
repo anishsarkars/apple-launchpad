@@ -222,7 +222,7 @@ export function AppInteractions({
         </button>
 
         {colOpen && (
-          <div className="absolute left-0 top-12 z-30 w-72 rounded-2xl border border-line-bold bg-surface p-3 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
+          <div className="absolute -left-28 top-12 z-30 w-72 max-w-[calc(100vw-1.5rem)] text-left sm:left-0 rounded-md border border-line-bold bg-surface p-3 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
             <div className="flex items-center justify-between pb-2 border-b border-line-soft">
               <span className="text-[13px] font-medium text-ink-soft">
                 Save to a collection
@@ -251,7 +251,7 @@ export function AppInteractions({
                       key={c.id}
                       type="button"
                       onClick={() => handleAddToCollection(c.id)}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-ink-soft hover:bg-hover"
+                      className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium text-ink-soft hover:bg-hover"
                     >
                       <span className="truncate">{c.title}</span>
                       {added ? (
@@ -322,7 +322,7 @@ export function AppInteractions({
         >
           <form
             onSubmit={handleSubmitReport}
-            className="w-full max-w-md rounded-2xl border border-line-bold bg-surface p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-md border border-line-bold bg-surface p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-ink-soft">
@@ -345,7 +345,7 @@ export function AppInteractions({
                 suppressHydrationWarning
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-faint px-3 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-faint px-3 text-sm"
               >
                 <option>Incorrect pricing or metadata</option>
                 <option>Broken or misleading links</option>
@@ -363,7 +363,7 @@ export function AppInteractions({
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
                 placeholder="Share what should be corrected or reviewed..."
-                className="w-full rounded-xl border border-line-bold bg-faint p-3 text-sm focus:border-accent focus:bg-surface focus:outline-none"
+                className="w-full rounded-md border border-line-bold bg-faint p-3 text-sm focus:border-accent focus:bg-surface focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2">

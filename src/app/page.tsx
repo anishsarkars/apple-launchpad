@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -17,68 +16,35 @@ import {
   formatWeek,
   getCurrentWeek,
 } from "@/lib/launch";
-import { EmptyWeek, LaunchList, Winners } from "@/components/launches/launch-list";
+import {
+  EmptyWeek,
+  LaunchGrid,
+  LaunchYoursTile,
+  UpcomingGrid,
+  WinnersGrid,
+} from "@/components/launches/launch-list";
 import { AppCard } from "@/components/ui/app-card";
-import type { AppSummary } from "@/lib/types";
+import { PageHeader } from "@/components/ui/page-header";
+import { GroupTile, Section, TilesSkeleton } from "@/components/ui/tile";
 
-function Section({
-  title,
-  href,
-  children,
-}: {
-  title: string;
-  href?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-16">
-      <div className="flex items-baseline justify-between border-b border-line pb-3">
-        <h2 className="text-2xl font-semibold tracking-[-0.025em]">{title}</h2>
-        {href && (
-          <Link
-            href={href}
-            aria-label={`See all: ${title}`}
-            className="text-[15px] text-accent-text hover:underline"
-          >
-            See all
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
+const TITLE = "New this week";
+const INTRO =
+  "Mac and iOS apps launch here every Monday. Vote until Sunday. The top three win.";
 
-function AppSection({
-  title,
-  href,
-  apps,
-  isAuthenticated,
-}: {
-  title: string;
-  href?: string;
-  apps: AppSummary[];
-  isAuthenticated: boolean;
-}) {
-  if (apps.length === 0) return null;
-  return (
-    <Section title={title} href={href}>
-      <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
-        {apps.map((app) => (
-          <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-async function HomeSections() {
+async function Home() {
   await io();
   const user = await getCurrentUser();
-  const [data, config] = await Promise.all([
-    getHomeDiscoveryData(user?.id),
-    getHomepageConfig(),
-  ]);
+  const week = getCurrentWeek();
+  const [launches, [lastWeek], upcoming, offer, data, config] =
+    await Promise.all([
+      getLaunches(week, user?.id, 24),
+      getPastWeeks(1),
+      getUpcomingLaunches(user?.id, { limit: 3 }),
+      getCurrentOffer(),
+      getHomeDiscoveryData(user?.id),
+      getHomepageConfig(),
+    ]);
+  const isAuthenticated = Boolean(user);
 
   const sections = [
     { show: config.showFeatured, title: "Featured", apps: data.featured },
@@ -107,36 +73,81 @@ async function HomeSections() {
       apps: data.recentlyAdded,
     },
     { show: config.showHiddenGems, title: "Hidden gems", apps: data.hiddenGems },
-  ].filter((section) => section.show && section.apps.length > 0);
+  ].filter((section) => section.show);
+
+  // New faces first. A section with nothing new to show is left out.
+  const shown = new Set(
+    [...launches, ...(lastWeek?.winners ?? [])].map(({ app }) => app.id)
+  );
+  const visible = sections.flatMap(({ title, href, apps }) => {
+    const fresh = apps.filter((app) => !shown.has(app.id));
+    if (fresh.length === 0) return [];
+    const row = [...new Set([...fresh, ...apps])].slice(0, 3);
+    row.forEach((app) => shown.add(app.id));
+    return [{ title, href, apps: row }];
+  });
 
   return (
     <>
-      {sections.map(({ title, href, apps }) => (
-        <AppSection
-          key={title}
-          title={title}
-          href={href}
-          apps={apps}
-          isAuthenticated={Boolean(user)}
-        />
+      <PageHeader
+        title={TITLE}
+        count={launches.length || undefined}
+        subtitle={
+          <>
+            <p>{INTRO}</p>
+            <p className="label mt-4 text-ink">
+              {formatWeek(week)} · {formatTimeLeft(week)}
+            </p>
+          </>
+        }
+      />
+      {launches.length > 0 ? (
+        <LaunchGrid launches={launches} isAuthenticated={isAuthenticated}>
+          <LaunchYoursTile offer={offer} />
+        </LaunchGrid>
+      ) : (
+        <div className="tiles">
+          <div className="col-span-2 grid">
+            <EmptyWeek
+              title="No launches this week"
+              showButton={false}
+              text={`The next ones go live on ${formatLaunchDay(addWeeks(week, 1))}.`}
+            />
+          </div>
+          <LaunchYoursTile offer={offer} />
+        </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <Section title="Coming up" href="/launches/upcoming">
+          <UpcomingGrid launches={upcoming} isAuthenticated={isAuthenticated} />
+        </Section>
+      )}
+      {lastWeek && (
+        <Section title="Latest winners" href={`/launches/${lastWeek.week}`}>
+          <WinnersGrid past={lastWeek} />
+        </Section>
+      )}
+      {visible.map(({ title, href, apps }) => (
+        <Section key={title} title={title} href={href}>
+          <div className="tiles">
+            {apps.map((app) => (
+              <AppCard key={app.id} app={app} isAuthenticated={isAuthenticated} />
+            ))}
+          </div>
+        </Section>
       ))}
       {config.showCollections && data.curatedCollections.length > 0 && (
         <Section title="Collections" href="/collections">
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {data.curatedCollections.map((col) => (
-              <Link
+          <div className="tiles">
+            {data.curatedCollections.slice(0, 3).map((col) => (
+              <GroupTile
                 key={col.id}
                 href={`/collections/${col.slug}`}
-                className="rounded-2xl bg-faint p-6 hover:bg-subtle"
-              >
-                <h3 className="text-[17px] font-semibold">{col.title}</h3>
-                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                  {col.description}
-                </p>
-                <p className="mt-3 text-xs text-ink-faint">
-                  {col.appCount} {col.appCount === 1 ? "app" : "apps"}
-                </p>
-              </Link>
+                label={`${col.appCount} ${col.appCount === 1 ? "app" : "apps"}`}
+                title={col.title}
+                covers={col.covers}
+              />
             ))}
           </div>
         </Section>
@@ -145,147 +156,18 @@ async function HomeSections() {
   );
 }
 
-function AsideCard({
-  title,
-  href,
-  children,
-}: {
-  title: string;
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-3xl bg-faint p-6">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
-        <Link
-          href={href}
-          aria-label={`See all: ${title}`}
-          className="text-sm text-accent-text hover:underline"
-        >
-          See all
-        </Link>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-async function LaunchBoard() {
-  await io();
-  const user = await getCurrentUser();
-  const week = getCurrentWeek();
-  const [launches, [lastWeek], upcoming, offer] = await Promise.all([
-    getLaunches(week, user?.id, 15),
-    getPastWeeks(1),
-    getUpcomingLaunches(user?.id, { limit: 4 }),
-    getCurrentOffer(),
-  ]);
-
-  return (
-    <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <section>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line pb-3">
-          <h2 className="text-2xl font-semibold tracking-[-0.025em]">
-            Launching this week
-          </h2>
-          <p className="text-[15px] text-ink-muted">
-            {formatWeek(week)} · {formatTimeLeft(week)}
-          </p>
-        </div>
-        {launches.length > 0 ? (
-          <>
-            <LaunchList launches={launches} isAuthenticated={Boolean(user)} />
-            <Link
-              href="/launches"
-              className="mt-5 inline-block text-[15px] text-accent-text hover:underline"
-            >
-              All launches and past weeks
-            </Link>
-          </>
-        ) : (
-          <EmptyWeek
-            title="No launches this week"
-            text={`The next ones go live on ${formatLaunchDay(addWeeks(week, 1))}.`}
-          />
-        )}
-      </section>
-
-      <aside className="space-y-4">
-        <section className="rounded-3xl bg-faint p-6">
-          <h2 className="text-[17px] font-semibold tracking-[-0.015em]">
-            Launch your app
-          </h2>
-          <p className="mt-2 text-3xl font-semibold tracking-[-0.03em]">
-            ${offer.price}
-          </p>
-          <p className="mt-1 text-sm text-ink-muted">
-            {offer.slotsLeft === null
-              ? "One payment. No subscription."
-              : `${offer.slotsLeft} left at this price, then $${offer.nextPrice}.`}
-          </p>
-          <Link
-            href="/submit"
-            className="mt-4 block rounded-full bg-accent py-2 text-center text-[15px] font-medium text-on-accent hover:bg-accent-hover"
-          >
-            Choose a week
-          </Link>
-        </section>
-        {lastWeek && (
-          <AsideCard title="Latest winners" href={`/launches/${lastWeek.week}`}>
-            <Winners past={lastWeek} />
-          </AsideCard>
-        )}
-        {upcoming.length > 0 && (
-          <AsideCard title="Coming up" href="/launches/upcoming">
-            <ul className="space-y-1">
-              {upcoming.map(({ app, week: launchWeek }) => (
-                <li key={app.id}>
-                  <Link
-                    href={`/apps/${app.slug}`}
-                    className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-subtle"
-                  >
-                    <img
-                      src={app.iconUrl}
-                      alt=""
-                      className="h-11 w-11 shrink-0 rounded-[11px] object-cover"
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-medium">
-                        {app.name}
-                      </span>
-                      <span className="block text-xs text-ink-muted">
-                        {formatLaunchDay(launchWeek)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </AsideCard>
-        )}
-      </aside>
-    </div>
-  );
-}
-
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-5xl px-5 sm:px-6">
-      <section className="pt-14 text-center sm:pt-20">
-        <h1 className="mx-auto max-w-3xl text-balance text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
-          New Mac and iOS apps, every Monday.
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-balance text-xl text-ink-muted">
-          Upvote the ones you love. The top three win the week.
-        </p>
-      </section>
-
-      <Suspense fallback={<div className="mt-14 h-[36rem] rounded-3xl bg-faint" />}>
-        <LaunchBoard />
-      </Suspense>
-      <Suspense>
-        <HomeSections />
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
+      <Suspense
+        fallback={
+          <>
+            <PageHeader title={TITLE} subtitle={INTRO} />
+            <TilesSkeleton />
+          </>
+        }
+      >
+        <Home />
       </Suspense>
     </div>
   );

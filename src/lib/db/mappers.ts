@@ -11,7 +11,7 @@ import type {
   Tag,
 } from "@/lib/types";
 
-function parseScreenshots(value: unknown): string[] {
+export function parseUrls(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((s): s is string => typeof s === "string")
     : [];
@@ -51,7 +51,6 @@ export async function hydrateAppSummaries(
 
   return rows.map((r) => {
     const id = String(r.id);
-    const [previewUrl = null] = parseScreenshots(r.screenshots);
 
     return {
       id,
@@ -59,7 +58,7 @@ export async function hydrateAppSummaries(
       name: String(r.name),
       tagline: String(r.tagline),
       iconUrl: String(r.icon_url),
-      previewUrl,
+      previews: parseUrls(r.screenshots).slice(0, 3),
       platforms: platformsMap.get(id) ?? [],
       category: {
         id: String(r.category_id),
@@ -102,6 +101,11 @@ export async function hydrateAppSummaries(
 export const LISTED =
   "(a.status = 'approved' AND (a.launch_week IS NULL OR a.launch_week <= (now() AT TIME ZONE 'utc')::date))";
 
+export const COLLECTION_COVERS = `(SELECT json_agg(x.icon_url) FROM (
+          SELECT a.icon_url FROM collection_apps ca JOIN apps a ON a.id = ca.app_id
+          WHERE ca.collection_id = col.id AND ${LISTED}
+          ORDER BY a.upvote_count DESC, a.id LIMIT 4) x) AS covers`;
+
 export const BASE_APP_SELECT = `
   SELECT
     a.*,
@@ -140,7 +144,7 @@ export async function hydrateAppDetail(
 
   const featRow = await db.get("SELECT editorial_note FROM featured_apps WHERE app_id = ?", [summary.id]) as { editorial_note?: string } | undefined;
 
-  const screenshots = parseScreenshots(row.screenshots);
+  const screenshots = parseUrls(row.screenshots);
 
   const developerFull: Developer = {
     id: String(devRow.id),
@@ -185,5 +189,6 @@ export function mapCategoryRow(row: Record<string, unknown>): Category {
     description: String(row.description ?? ""),
     sortOrder: Number(row.sort_order ?? 0),
     appCount: row.app_count !== undefined ? Number(row.app_count) : undefined,
+    covers: parseUrls(row.covers),
   };
 }

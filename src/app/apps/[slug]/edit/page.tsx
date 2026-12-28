@@ -26,7 +26,7 @@ async function EditAppLoader({
   if (!app) notFound();
   if (!canUserEditApp(user, app)) {
     return (
-      <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-muted">
+      <div className="rounded-md border border-line bg-surface p-8 text-center text-sm text-ink-muted">
         You do not have permission to edit this application.
       </div>
     );
@@ -52,7 +52,7 @@ export default function EditAppPage({
       <PageHeader title="Edit app" />
       <Suspense
         fallback={
-          <div className="h-64 rounded-2xl bg-faint" />
+          <div className="h-64 rounded-md bg-faint" />
         }
       >
         <EditAppLoader params={params} />

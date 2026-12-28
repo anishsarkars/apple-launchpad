@@ -48,7 +48,7 @@ export function MediaGallery({
             key={`${src}-${idx}`}
             type="button"
             onClick={() => setViewerIndex(idx)}
-            className={`group relative overflow-hidden rounded-2xl border border-line-soft bg-faint text-left ${
+            className={`group relative overflow-hidden rounded-md border border-line-soft bg-faint text-left ${
               screenshots.length === 1 && !videoUrl ? "sm:col-span-2" : ""
             }`}
           >
@@ -69,7 +69,7 @@ export function MediaGallery({
             href={videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-2xl border border-line-bold bg-faint p-6 text-center hover:bg-skeleton-soft transition-colors"
+            className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-md border border-line-bold bg-faint p-6 text-center hover:bg-skeleton-soft transition-colors"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
               <Play className="h-5 w-5 ml-0.5" />
@@ -116,7 +116,7 @@ export function MediaGallery({
             <img
               src={screenshots[viewerIndex]}
               alt={`${appName} screenshot ${viewerIndex + 1}`}
-              className="max-h-[82vh] w-auto rounded-2xl border border-white/15 bg-surface object-contain shadow-2xl"
+              className="max-h-[82vh] w-auto rounded-md border border-white/15 bg-surface object-contain shadow-2xl"
             />
 
             {screenshots.length > 1 && (

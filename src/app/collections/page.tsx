@@ -26,10 +26,10 @@ async function CollectionsLoader() {
 
 export default function CollectionsPage() {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <Suspense
         fallback={
-          <div className="h-64 rounded-2xl bg-faint" />
+          <div className="h-64 rounded-md bg-faint" />
         }
       >
         <CollectionsLoader />

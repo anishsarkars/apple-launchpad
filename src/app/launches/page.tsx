@@ -4,8 +4,9 @@ import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLaunches, getPastWeeks } from "@/lib/db";
 import { addWeeks, formatLaunchDay, formatTimeLeft, formatWeek, getCurrentWeek } from "@/lib/launch";
-import { EmptyWeek, LaunchList, PastWeeks } from "@/components/launches/launch-list";
+import { EmptyWeek, LaunchGrid, PastWeeks } from "@/components/launches/launch-list";
 import { LaunchTabs } from "@/components/launches/launch-tabs";
+import { TilesSkeleton } from "@/components/ui/tile";
 import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
@@ -23,13 +24,13 @@ async function ThisWeek() {
   ]);
   return (
     <>
-      <p className="border-b border-line pb-4 text-[15px] text-ink-muted">
+      <p className="label mb-4 px-1 text-ink-muted">
         <span className="font-medium text-ink">{formatWeek(week)}</span>
         {" · "}
         {formatTimeLeft(week)}
       </p>
       {launches.length > 0 ? (
-        <LaunchList launches={launches} isAuthenticated={Boolean(user)} />
+        <LaunchGrid launches={launches} isAuthenticated={Boolean(user)} />
       ) : (
         <EmptyWeek
           title="No launches this week"
@@ -43,14 +44,14 @@ async function ThisWeek() {
 
 export default function LaunchesPage() {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <PageHeader
         title="Launches"
         subtitle="New apps every Monday. The three with the most upvotes by Sunday win the week."
       >
         <LaunchTabs active="live" />
       </PageHeader>
-      <Suspense fallback={<div className="h-96 rounded-3xl bg-faint" />}>
+      <Suspense fallback={<TilesSkeleton />}>
         <ThisWeek />
       </Suspense>
     </div>

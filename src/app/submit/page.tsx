@@ -45,7 +45,7 @@ async function SubmitLoader() {
           </Link>
           <Link
             href="/auth/login?next=/submit"
-            className="text-accent-text hover:underline"
+            className="link"
           >
             Sign in
           </Link>
@@ -59,7 +59,7 @@ async function SubmitLoader() {
     <>
       <PriceLadder offer={offer} />
       {payment.state !== "open" && (
-        <p className="mt-6 rounded-2xl bg-faint px-5 py-4 text-sm text-ink-muted">
+        <p className="mt-6 rounded-md bg-faint px-5 py-4 text-sm text-ink-muted">
           {payment.state === "closed"
             ? "Payments open soon. You can save your app now and pay later."
             : user.role === "admin"
@@ -86,7 +86,7 @@ export default function SubmitPage() {
         title="Launch your app"
         subtitle="A full launch week, then a permanent place in the directory. For Mac and iOS."
       />
-      <Suspense fallback={<div className="h-64 rounded-2xl bg-faint" />}>
+      <Suspense fallback={<div className="h-64 rounded-md bg-faint" />}>
         <SubmitLoader />
       </Suspense>
     </div>

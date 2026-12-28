@@ -27,7 +27,7 @@ async function AdminLoader() {
   if (!user) redirect("/auth/login?next=/admin");
   if (user.role !== "admin") {
     return (
-      <div className="rounded-2xl border border-line bg-surface p-8 text-center space-y-3">
+      <div className="rounded-md border border-line bg-surface p-8 text-center space-y-3">
         <h2 className="text-lg font-semibold text-ink-soft">
           Administrator access required
         </h2>
@@ -36,7 +36,7 @@ async function AdminLoader() {
         </p>
         <Link
           href="/"
-          className="inline-flex rounded-xl border border-line px-4 py-2 text-xs font-medium text-ink-soft"
+          className="inline-flex rounded-md border border-line px-4 py-2 text-xs font-medium text-ink-soft"
         >
           Go to the home page
         </Link>
@@ -60,11 +60,11 @@ async function AdminLoader() {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <PageHeader title="Admin" />
       <Suspense
         fallback={
-          <div className="h-64 rounded-2xl bg-faint" />
+          <div className="h-64 rounded-md bg-faint" />
         }
       >
         <AdminLoader />

@@ -76,6 +76,7 @@ export interface Category {
   description: string;
   sortOrder: number;
   appCount?: number;
+  covers?: string[];
 }
 
 export interface Tag {
@@ -90,7 +91,8 @@ export interface AppSummary {
   name: string;
   tagline: string;
   iconUrl: string;
-  previewUrl: string | null;
+  /** The first screenshots, shown after the icon on a tile. */
+  previews: string[];
   platforms: ApplePlatform[];
   category: Category;
   developer: {
@@ -171,6 +173,8 @@ export interface Collection {
     avatarUrl: string | null;
   };
   appCount: number;
+  /** Icons of up to four of its apps. */
+  covers: string[];
   apps?: AppSummary[];
 }
 
