@@ -60,7 +60,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
       {open && (
         <form
           onSubmit={handleSubmit}
-          className="mt-4 rounded-2xl border border-line-soft bg-faint p-5 space-y-3"
+          className="mt-4 rounded-md border border-line-soft bg-faint p-5 space-y-3"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -73,7 +73,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
             <div>
@@ -85,7 +85,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
           </div>
@@ -98,7 +98,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm"
+              className="w-full rounded-md border border-line-bold bg-surface p-3 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -111,7 +111,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={twitterUrl}
                 onChange={(e) => setTwitterUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
             <div>
@@ -123,7 +123,7 @@ export function DeveloperEditForm({ developer }: { developer: Developer }) {
                 type="url"
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
           </div>

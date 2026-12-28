@@ -78,18 +78,18 @@ async function SubmissionsLoader({ searchParams }: { searchParams: SearchParams 
   return (
     <>
       {order && (
-        <p role="status" className="mb-8 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+        <p role="status" className="mb-8 rounded-md bg-faint px-5 py-4 text-[15px]">
           {ORDER_MESSAGE[order.status]}
           {order.status === "pending" && <PendingOrderRefresh />}
         </p>
       )}
 
       {submissions.length === 0 && (
-        <div className="rounded-2xl bg-faint px-6 py-16 text-center">
+        <div className="rounded-md bg-faint px-6 py-16 text-center">
           <p className="text-xl font-semibold">No apps yet</p>
           <Link
             href="/submit"
-            className="mt-2 inline-block text-accent-text hover:underline"
+            className="mt-2 inline-block link"
           >
             Launch your first app
           </Link>
@@ -173,7 +173,7 @@ export default function SubmissionsPage({
   return (
     <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
       <PageHeader title="My apps" />
-      <Suspense fallback={<div className="h-48 rounded-2xl bg-faint" />}>
+      <Suspense fallback={<div className="h-48 rounded-md bg-faint" />}>
         <SubmissionsLoader searchParams={searchParams} />
       </Suspense>
     </div>

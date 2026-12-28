@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-line-bold bg-surface px-4 py-3 text-sm font-medium text-ink-soft shadow-[0_8px_28px_rgba(0,0,0,0.12)]"
+            className="pointer-events-auto flex items-center gap-3 rounded-md border border-line-bold bg-surface px-4 py-3 text-sm font-medium text-ink-soft shadow-[0_8px_28px_rgba(0,0,0,0.12)]"
           >
             {t.variant === "success" && (
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-subtle text-ink-soft">

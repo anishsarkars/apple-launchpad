@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import type { Collection } from "@/lib/types";
+import { PageHeader } from "@/components/ui/page-header";
+import { GroupTile } from "@/components/ui/tile";
 import { useToast } from "@/components/ui/toast-provider";
 
 export function CollectionsClient({
@@ -51,12 +53,7 @@ export function CollectionsClient({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-semibold tracking-[-0.03em]">
-            Collections
-          </h1>
-        </div>
+      <PageHeader title="Collections" count={collections.length}>
 
         {isAuthenticated ? (
           <button
@@ -76,12 +73,12 @@ export function CollectionsClient({
             Sign in to create a collection
           </Link>
         )}
-      </div>
+      </PageHeader>
 
       {formOpen && (
         <form
           onSubmit={handleCreate}
-          className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4"
+          className="rounded-md border border-line-bold bg-surface p-6 space-y-4"
         >
           <h2 className="text-base font-semibold text-ink-soft">
             Create a new collection
@@ -98,7 +95,7 @@ export function CollectionsClient({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Essential Apps for Developers"
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
               />
             </div>
             <div>
@@ -109,7 +106,7 @@ export function CollectionsClient({
                 suppressHydrationWarning
                 value={isPublic ? "public" : "private"}
                 onChange={(e) => setIsPublic(e.target.value === "public")}
-                className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               >
                 <option value="public">Public (shareable link)</option>
                 <option value="private">Private (only visible to you)</option>
@@ -126,7 +123,7 @@ export function CollectionsClient({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What brings these apps together?"
-              className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-line-bold bg-surface p-3 text-sm focus:border-accent focus:outline-none"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -151,29 +148,19 @@ export function CollectionsClient({
       )}
 
       {collections.length === 0 ? (
-        <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+        <div className="rounded-md bg-faint p-12 text-center text-sm text-ink-cool">
           No collections yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="tiles">
           {collections.map((col) => (
-            <Link
+            <GroupTile
               key={col.id}
               href={`/collections/${col.slug}`}
-              className="rounded-2xl bg-faint p-6 hover:bg-subtle"
-            >
-              <h2 className="text-[17px] font-semibold">{col.title}</h2>
-              {col.description && (
-                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                  {col.description}
-                </p>
-              )}
-              <p className="mt-3 text-xs text-ink-faint">
-                {col.appCount} {col.appCount === 1 ? "app" : "apps"} · @
-                {col.owner.username}
-                {!col.isPublic && " · Private"}
-              </p>
-            </Link>
+              label={`${col.appCount} ${col.appCount === 1 ? "app" : "apps"}${col.isPublic ? "" : " · Private"}`}
+              title={col.title}
+              covers={col.covers}
+            />
           ))}
         </div>
       )}

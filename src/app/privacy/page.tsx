@@ -7,19 +7,19 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 24, 2026"
+      updated="December 28, 2026"
       sections={(owner) => [
         {
           heading: "What we collect",
-          body: "Your name, username, email address and password (stored only in hashed form) when you register; the profile details, app listings, images, comments, votes, bookmarks and collections you add; and records of listings you pay for. Our hosting providers also log technical data such as IP addresses.",
+          body: "Your name, username, email address and password (stored only in hashed form) when you register; the profile details, app listings, images, comments, votes, bookmarks, launch reminders and collections you add; and records of listings you pay for. Our hosting providers also log technical data such as IP addresses.",
         },
         {
           heading: "What is public",
-          body: "Your name, username, profile details, published listings, comments, upvotes and public collections. Your email address, bookmarks and private collections are not shown to other visitors. Administrators can see your email address.",
+          body: "Your name, username, profile details, published listings, comments, upvotes and public collections. Your email address, bookmarks, launch reminders and private collections are not shown to other visitors. Administrators can see your email address.",
         },
         {
           heading: "How we use it",
-          body: "To run your account and listings, email you about your account and submissions, process payments, and prevent abuse. We do not sell personal data.",
+          body: "To run your account and listings, email you about your account, your submissions and launches you asked to be reminded of, process payments, and prevent abuse. We do not sell personal data.",
         },
         {
           heading: "Who processes it",

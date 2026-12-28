@@ -276,7 +276,7 @@ export function AppSubmissionWizard({
     const isDraft = submittedApp.status === "draft";
     const mustPay = canSubmit && isDraft && payment.state === "open";
     return (
-      <div className="rounded-2xl bg-faint px-6 py-14 text-center" role="status">
+      <div className="rounded-md bg-faint px-6 py-14 text-center" role="status">
         {iconUrl && (
           <img
             src={iconUrl}
@@ -284,7 +284,7 @@ export function AppSubmissionWizard({
             className="mx-auto h-20 w-20 rounded-[19px] object-cover"
           />
         )}
-        <h2 className="mt-5 text-2xl font-semibold tracking-[-0.025em]">
+        <h2 className="mt-5 text-3xl font-medium tracking-[-0.035em]">
           {!canSubmit
             ? "Changes saved"
             : isDraft
@@ -304,12 +304,12 @@ export function AppSubmissionWizard({
         </p>
         <div className="mt-6 flex flex-wrap items-start justify-center gap-x-6 gap-y-3">
           {mustPay && <PayButton appId={submittedApp.id} price={payment.price} />}
-          <Link href="/submissions" className="py-2 text-sm text-accent-text hover:underline">
+          <Link href="/submissions" className="py-2 text-sm link">
             My apps
           </Link>
           <Link
             href={`/apps/${submittedApp.slug}`}
-            className="py-2 text-sm text-accent-text hover:underline"
+            className="py-2 text-sm link"
           >
             Preview page
           </Link>
@@ -342,7 +342,7 @@ export function AppSubmissionWizard({
 
       <div className="space-y-5">
         {error && (
-          <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
+          <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
@@ -361,7 +361,7 @@ export function AppSubmissionWizard({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Raycast"
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
                 />
               </div>
               <div>
@@ -372,7 +372,7 @@ export function AppSubmissionWizard({
                   suppressHydrationWarning
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -395,7 +395,7 @@ export function AppSubmissionWizard({
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="A concise one-line summary of what the app does."
-                className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+                className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
               />
             </div>
 
@@ -410,7 +410,7 @@ export function AppSubmissionWizard({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What it does, who it is for, and what makes it good."
-                className="w-full rounded-xl border border-line-bold bg-surface p-3.5 text-sm focus:border-accent focus:outline-none"
+                className="w-full rounded-md border border-line-bold bg-surface p-3.5 text-sm focus:border-accent focus:outline-none"
               />
             </div>
 
@@ -424,7 +424,7 @@ export function AppSubmissionWizard({
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 placeholder="SwiftUI, Apple Silicon, Keyboard-First"
-                className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
               />
             </div>
           </div>
@@ -446,7 +446,7 @@ export function AppSubmissionWizard({
                       type="button"
                       aria-pressed={active}
                       onClick={() => togglePlatform(option)}
-                      className={`h-14 rounded-xl text-[17px] font-medium ${
+                      className={`h-14 rounded-md text-[17px] font-medium ${
                         active
                           ? "ring-2 ring-accent"
                           : "bg-faint text-ink-muted hover:bg-subtle"
@@ -470,7 +470,7 @@ export function AppSubmissionWizard({
                   onChange={(e) =>
                     setPricingModel(e.target.value as PricingModel)
                   }
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 >
                   {(Object.keys(PRICING_LABELS) as PricingModel[]).map((m) => (
                     <option key={m} value={m}>
@@ -489,7 +489,7 @@ export function AppSubmissionWizard({
                   value={priceDisplay}
                   onChange={(e) => setPriceDisplay(e.target.value)}
                   placeholder="e.g. $19.99 one-time or Free tier + $8/mo"
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
             </div>
@@ -504,7 +504,7 @@ export function AppSubmissionWizard({
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="e.g. 2.4.1"
-                className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm font-mono"
+                className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm font-mono"
               />
             </div>
           </div>
@@ -521,7 +521,7 @@ export function AppSubmissionWizard({
                   <img
                     src={iconUrl}
                     alt="Uploaded icon"
-                    className="h-14 w-14 rounded-2xl border border-line-soft object-cover"
+                    className="h-14 w-14 rounded-md border border-line-soft object-cover"
                   />
                 )}
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line-bold bg-surface px-4 py-2 text-[13px] font-medium text-ink-soft hover:bg-hover">
@@ -541,7 +541,7 @@ export function AppSubmissionWizard({
                   value={iconUrl}
                   onChange={(e) => setIconUrl(e.target.value)}
                   placeholder="Or paste an image URL"
-                  className="h-10 flex-1 min-w-[200px] rounded-xl border border-line-bold bg-surface px-3.5 text-xs"
+                  className="h-10 flex-1 min-w-[200px] rounded-md border border-line-bold bg-surface px-3.5 text-xs"
                 />
               </div>
             </div>
@@ -554,7 +554,7 @@ export function AppSubmissionWizard({
                 {screenshots.map((src, idx) => (
                   <div
                     key={`${src}-${idx}`}
-                    className="relative h-20 w-32 overflow-hidden rounded-xl border border-line-bold"
+                    className="relative h-20 w-32 overflow-hidden rounded-md border border-line-bold"
                   >
                     <img
                       src={src}
@@ -577,7 +577,7 @@ export function AppSubmissionWizard({
                   </div>
                 ))}
                 {screenshots.length < 8 && (
-                  <label className="flex h-20 w-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-faint text-xs font-medium text-ink-cool hover:border-ink-soft">
+                  <label className="flex h-20 w-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-md bg-faint text-xs font-medium text-ink-cool hover:border-ink-soft">
                     <Upload className="h-4 w-4" />
                     <span>{uploadingShot ? "Uploading..." : "Add image"}</span>
                     <input
@@ -605,7 +605,7 @@ export function AppSubmissionWizard({
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://yourapp.com"
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -618,7 +618,7 @@ export function AppSubmissionWizard({
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://..."
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -631,7 +631,7 @@ export function AppSubmissionWizard({
                   value={appStoreUrl}
                   onChange={(e) => setAppStoreUrl(e.target.value)}
                   placeholder="https://apps.apple.com/..."
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -644,7 +644,7 @@ export function AppSubmissionWizard({
                   value={macAppStoreUrl}
                   onChange={(e) => setMacAppStoreUrl(e.target.value)}
                   placeholder="https://apps.apple.com/..."
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
             </div>
@@ -662,7 +662,7 @@ export function AppSubmissionWizard({
                     value={developerName}
                     onChange={(e) => setDeveloperName(e.target.value)}
                     placeholder="e.g. Cultured Code"
-                    className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                    className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                   />
                 </div>
                 <div>
@@ -675,7 +675,7 @@ export function AppSubmissionWizard({
                     value={developerWebsiteUrl}
                     onChange={(e) => setDeveloperWebsiteUrl(e.target.value)}
                     placeholder="https://..."
-                    className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                    className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                   />
                 </div>
               </div>
@@ -685,12 +685,12 @@ export function AppSubmissionWizard({
 
         {step === 3 && (
           <div className="space-y-5">
-            <div className="flex items-start gap-4 rounded-2xl border border-line-soft bg-faint p-4">
+            <div className="flex items-start gap-4 rounded-md border border-line-soft bg-faint p-4">
               {iconUrl && (
                 <img
                   src={iconUrl}
                   alt={name}
-                  className="h-14 w-14 rounded-2xl border border-line-soft object-cover"
+                  className="h-14 w-14 rounded-md border border-line-soft object-cover"
                 />
               )}
               <div>
@@ -717,7 +717,7 @@ export function AppSubmissionWizard({
                   suppressHydrationWarning
                   value={launchWeek}
                   onChange={(e) => setLaunchWeek(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 >
                   {launchWeeks.map((week) => (
                     <option key={week} value={week}>
@@ -743,7 +743,7 @@ export function AppSubmissionWizard({
                   value={submissionNotes}
                   onChange={(e) => setSubmissionNotes(e.target.value)}
                   placeholder="For example a TestFlight link or a trial licence."
-                  className="w-full rounded-xl border border-line-bold bg-surface p-3.5 text-sm"
+                  className="w-full rounded-md border border-line-bold bg-surface p-3.5 text-sm"
                 />
               </div>
             )}

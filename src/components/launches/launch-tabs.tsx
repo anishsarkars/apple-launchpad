@@ -12,7 +12,7 @@ export function LaunchTabs({
   active?: (typeof TABS)[number]["id"];
 }) {
   return (
-    <nav aria-label="Launches" className="inline-flex rounded-full bg-faint p-1">
+    <nav aria-label="Launches" className="inline-flex rounded-full bg-surface p-1">
       {TABS.map((tab) => (
         <Link
           key={tab.id}
@@ -21,7 +21,7 @@ export function LaunchTabs({
           className={cn(
             "rounded-full px-4 py-1.5 text-sm",
             tab.id === active
-              ? "bg-surface font-medium text-ink shadow-sm"
+              ? "bg-accent font-medium text-on-accent"
               : "text-ink-muted hover:text-ink"
           )}
         >

@@ -1,7 +1,13 @@
 import "server-only";
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db/client";
-import { BASE_APP_SELECT, hydrateAppSummaries, LISTED } from "@/lib/db/mappers";
+import {
+  BASE_APP_SELECT,
+  COLLECTION_COVERS,
+  hydrateAppSummaries,
+  LISTED,
+  parseUrls,
+} from "@/lib/db/mappers";
 import { slugify } from "@/lib/utils";
 import type {
   Collection,
@@ -212,7 +218,8 @@ export async function getCollections(
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count,
+        ${COLLECTION_COVERS}
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE ${where}
@@ -236,6 +243,7 @@ export async function getCollections(
       avatarUrl: c.owner_avatar_url ? String(c.owner_avatar_url) : null,
     },
     appCount: Number(c.app_count ?? 0),
+    covers: parseUrls(c.covers),
   }));
 }
 
@@ -284,6 +292,7 @@ export async function getCollectionBySlug(
       avatarUrl: row.owner_avatar_url ? String(row.owner_avatar_url) : null,
     },
     appCount: apps.length,
+    covers: apps.slice(0, 4).map((app) => app.iconUrl),
     apps,
   };
 }
@@ -445,7 +454,8 @@ export async function getPublicProfile(
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count,
+        ${COLLECTION_COVERS}
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE col.user_id = ? AND (${isOwn ? "1=1" : "col.is_public = true"})
@@ -469,6 +479,7 @@ export async function getPublicProfile(
       avatarUrl: user.avatarUrl,
     },
     appCount: Number(c.app_count ?? 0),
+    covers: parseUrls(c.covers),
   }));
 
   return {

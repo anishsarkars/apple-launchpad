@@ -11,5 +11,5 @@ export async function HeaderServer() {
 }
 
 export function HeaderSkeleton() {
-  return <div className="h-14 border-b border-line" />;
+  return <div className="h-16" />;
 }

@@ -30,10 +30,10 @@ export function LaunchKit({
 
   return (
     <details className="w-full">
-      <summary className="cursor-pointer text-sm text-accent-text hover:underline">
+      <summary className="cursor-pointer text-sm link">
         Badge and sharing
       </summary>
-      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-faint p-4">
+      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-faint p-4">
         <img
           src={`/api/badge/${slug}`}
           alt={`Launchpad badge for ${name}`}

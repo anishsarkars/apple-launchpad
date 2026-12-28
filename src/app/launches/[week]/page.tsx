@@ -6,7 +6,8 @@ import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLaunches } from "@/lib/db";
 import { addWeeks, formatWeek, getLaunchPhase, isLaunchWeek } from "@/lib/launch";
-import { EmptyWeek, LaunchList } from "@/components/launches/launch-list";
+import { EmptyWeek, LaunchGrid } from "@/components/launches/launch-list";
+import { TilesSkeleton } from "@/components/ui/tile";
 import { PageHeader } from "@/components/ui/page-header";
 
 type Params = Promise<{ week: string }>;
@@ -40,7 +41,7 @@ async function WeekResults({ params }: { params: Params }) {
         subtitle={`Final results from ${week.slice(0, 4)}. The order counts upvotes from the launch week only.`}
       />
       {launches.length > 0 ? (
-        <LaunchList launches={launches} isAuthenticated={Boolean(user)} />
+        <LaunchGrid launches={launches} isAuthenticated={Boolean(user)} />
       ) : (
         <EmptyWeek
           title="No launches that week"
@@ -67,8 +68,8 @@ async function WeekResults({ params }: { params: Params }) {
 
 export default function WeekPage({ params }: { params: Params }) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
-      <Suspense fallback={<div className="h-96 rounded-3xl bg-faint" />}>
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
+      <Suspense fallback={<TilesSkeleton />}>
         <WeekResults params={params} />
       </Suspense>
     </div>

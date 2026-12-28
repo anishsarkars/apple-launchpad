@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getUpcomingLaunches } from "@/lib/db";
 import { EmptyWeek, UpcomingWeeks } from "@/components/launches/launch-list";
 import { LaunchTabs } from "@/components/launches/launch-tabs";
+import { TilesSkeleton } from "@/components/ui/tile";
 import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
@@ -28,14 +29,14 @@ async function Upcoming() {
 
 export default function UpcomingPage() {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <PageHeader
         title="Coming up"
         subtitle="Follow an app and we will tell you the day it launches."
       >
         <LaunchTabs active="upcoming" />
       </PageHeader>
-      <Suspense fallback={<div className="h-96 rounded-3xl bg-faint" />}>
+      <Suspense fallback={<TilesSkeleton />}>
         <Upcoming />
       </Suspense>
     </div>

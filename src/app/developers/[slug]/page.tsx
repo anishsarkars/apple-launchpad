@@ -46,10 +46,10 @@ async function DeveloperLoader({
   return (
     <div className="space-y-10">
       <header className="space-y-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col items-center gap-6 text-center">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-4xl font-semibold tracking-[-0.03em]">
+            <div className="flex items-center justify-center gap-2">
+              <h1 className="text-balance text-[clamp(2.5rem,7vw,5rem)] font-medium leading-none tracking-[-0.05em]">
                 {developer.name}
               </h1>
               {developer.isVerified && (
@@ -57,7 +57,7 @@ async function DeveloperLoader({
               )}
             </div>
             {developer.description && (
-              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-cool">
+              <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-cool">
                 {developer.description}
               </p>
             )}
@@ -105,15 +105,15 @@ async function DeveloperLoader({
       </header>
 
       <section>
-        <h2 className="border-b border-line pb-3 text-2xl font-semibold tracking-[-0.025em]">
+        <h2 className="mb-5 text-3xl font-medium tracking-[-0.035em]">
           Apps
         </h2>
         {apps.length === 0 ? (
-          <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+          <div className="rounded-md bg-faint p-12 text-center text-sm text-ink-cool">
             No apps yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+          <div className="tiles">
             {apps.map((app) => (
               <AppCard
                 key={app.id}
@@ -134,10 +134,10 @@ export default function DeveloperDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <Suspense
         fallback={
-          <div className="h-56 rounded-2xl bg-faint" />
+          <div className="h-56 rounded-md bg-faint" />
         }
       >
         <DeveloperLoader params={params} />

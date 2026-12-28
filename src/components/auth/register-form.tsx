@@ -64,12 +64,12 @@ export function RegisterForm({ useSupabase }: { useSupabase: boolean }) {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
+            <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
           {info && (
-            <div className="rounded-xl border border-line-bold bg-faint px-3.5 py-2.5 text-xs text-ink-soft">
+            <div className="rounded-md border border-line-bold bg-faint px-3.5 py-2.5 text-xs text-ink-soft">
               {info}
             </div>
           )}
@@ -91,7 +91,7 @@ export function RegisterForm({ useSupabase }: { useSupabase: boolean }) {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Taylor Reed"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -114,7 +114,7 @@ export function RegisterForm({ useSupabase }: { useSupabase: boolean }) {
                 setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
               }
               placeholder="taylorreed"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm font-mono focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm font-mono focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -133,7 +133,7 @@ export function RegisterForm({ useSupabase }: { useSupabase: boolean }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -153,7 +153,7 @@ export function RegisterForm({ useSupabase }: { useSupabase: boolean }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
 

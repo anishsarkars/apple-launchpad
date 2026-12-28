@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCategories, queryDirectory } from "@/lib/db";
 import { DirectoryBrowser } from "@/components/directory/directory-browser";
+import { TilesSkeleton } from "@/components/ui/tile";
 import { PageHeader } from "@/components/ui/page-header";
 import type { AppSortOption, PricingModel } from "@/lib/types";
 
@@ -51,6 +52,7 @@ async function DirectoryLoader({ searchParams }: { searchParams: SearchParams })
               ? "iOS apps"
               : "All apps")
         }
+        count={result.total}
       />
       <DirectoryBrowser
         items={result.items}
@@ -70,8 +72,8 @@ export default function DirectoryPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
-      <Suspense fallback={<div className="h-96 rounded-2xl bg-faint" />}>
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
+      <Suspense fallback={<TilesSkeleton />}>
         <DirectoryLoader searchParams={searchParams} />
       </Suspense>
     </div>

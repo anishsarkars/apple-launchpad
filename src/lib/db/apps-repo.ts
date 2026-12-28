@@ -3,7 +3,9 @@ import crypto from "node:crypto";
 import { getDb, type Db } from "@/lib/db/client";
 import {
   BASE_APP_SELECT,
+  COLLECTION_COVERS,
   LISTED,
+  parseUrls,
   hydrateAppDetail,
   hydrateAppSummaries,
   mapCategoryRow,
@@ -27,7 +29,10 @@ import type {
 export async function getCategories(): Promise<Category[]> {
   const db = await getDb();
   const rows = await db.all(`SELECT c.*,
-        (SELECT COUNT(*) FROM apps a WHERE a.category_id = c.id AND ${LISTED}) AS app_count
+        (SELECT COUNT(*) FROM apps a WHERE a.category_id = c.id AND ${LISTED}) AS app_count,
+        (SELECT json_agg(x.icon_url) FROM (
+          SELECT a.icon_url FROM apps a WHERE a.category_id = c.id AND ${LISTED}
+          ORDER BY a.upvote_count DESC, a.id LIMIT 4) x) AS covers
        FROM categories c
        ORDER BY c.sort_order ASC, c.name ASC`) as Array<Record<string, unknown>>;
   return rows.map(mapCategoryRow);
@@ -96,7 +101,8 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
         u.username AS owner_username,
         u.full_name AS owner_full_name,
         u.avatar_url AS owner_avatar_url,
-        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count
+        (SELECT COUNT(*) FROM collection_apps ca JOIN apps a ON a.id = ca.app_id WHERE ca.collection_id = col.id AND ${LISTED}) AS app_count,
+        ${COLLECTION_COVERS}
        FROM collections col
        JOIN profiles u ON u.id = col.user_id
        WHERE col.is_public = true AND col.is_curated = true
@@ -121,6 +127,7 @@ export async function getHomeDiscoveryData(viewerId?: string | null) {
       avatarUrl: c.owner_avatar_url ? String(c.owner_avatar_url) : null,
     },
     appCount: Number(c.app_count ?? 0),
+    covers: parseUrls(c.covers),
   }));
 
   return {

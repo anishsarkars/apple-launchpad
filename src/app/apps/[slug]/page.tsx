@@ -29,6 +29,7 @@ import {
   getLaunchPhase,
 } from "@/lib/launch";
 import { NotifyButton } from "@/components/launches/notify-button";
+import { Section } from "@/components/ui/tile";
 import { AppCard } from "@/components/ui/app-card";
 import { MediaGallery } from "@/components/apps/media-gallery";
 import { AppInteractions } from "@/components/apps/app-interactions";
@@ -53,6 +54,7 @@ export async function generateMetadata({
       description: app.tagline,
       url: `${getSiteUrl()}/apps/${app.slug}`,
     },
+    alternates: { canonical: `/apps/${app.slug}` },
   };
 }
 
@@ -106,7 +108,7 @@ async function AppDetailLoader({
       <Link
         key="category"
         href={`/directory?category=${app.category.slug}`}
-        className="text-accent-text hover:underline"
+        className="link"
       >
         {app.category.name}
       </Link>,
@@ -127,7 +129,7 @@ async function AppDetailLoader({
         href={app.websiteUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent-text hover:underline"
+        className="link"
       >
         {getExternalDomain(app.websiteUrl)}
       </a>,
@@ -135,21 +137,21 @@ async function AppDetailLoader({
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       {app.status !== "approved" && (
-        <p className="mb-8 rounded-2xl bg-faint px-5 py-4 text-sm text-ink-muted">
+        <p className="mx-auto mb-10 w-fit rounded-md bg-faint px-5 py-3 text-center text-sm text-ink-muted">
           Only you and administrators can see this page. The app is not published
           yet.
         </p>
       )}
 
       {upcoming && (
-        <p className="mb-8 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+        <p className="mx-auto mb-10 w-fit rounded-md bg-faint px-5 py-3 text-center text-[15px]">
           <span className="font-semibold">
             Launches {formatLaunchDay(upcoming.week)}.
           </span>{" "}
@@ -159,7 +161,7 @@ async function AppDetailLoader({
       {result && app.launchWeek && (
         <Link
           href={phase === "live" ? "/launches" : `/launches/${app.launchWeek}`}
-          className="mb-8 flex flex-wrap items-center gap-x-2 rounded-2xl bg-faint px-5 py-4 text-[15px] hover:bg-subtle"
+          className="mx-auto mb-10 flex w-fit flex-wrap items-center justify-center gap-x-2 rounded-md bg-faint px-5 py-3 text-[15px] hover:bg-subtle"
         >
           {result.votes > 0 && result.rank <= 3 && (
             <Trophy className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -177,32 +179,34 @@ async function AppDetailLoader({
         </Link>
       )}
 
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-center">
+      <header className="flex flex-col items-center text-center">
         <img
           src={app.iconUrl}
           alt=""
-          width={128}
-          height={128}
-          className="h-28 w-28 shrink-0 rounded-[26px] object-cover sm:h-32 sm:w-32 sm:rounded-[29px]"
+          width={144}
+          height={144}
+          className="h-28 w-28 rounded-[23%] object-cover drop-shadow-[0_16px_16px_rgb(0_0_0/0.18)] sm:h-36 sm:w-36"
         />
-        <div className="min-w-0">
-          <h1 className="text-4xl font-semibold tracking-[-0.03em]">{app.name}</h1>
-          <p className="mt-1 text-[19px] text-ink-muted">{app.tagline}</p>
-          <p className="mt-1 text-[15px]">
-            <Link
-              href={`/developers/${app.developerFull.slug}`}
-              className="inline-flex items-center gap-1 text-accent-text hover:underline"
-            >
-              {app.developerFull.name}
-              {app.developerFull.isVerified && (
-                <BadgeCheck className="h-4 w-4" aria-label="Verified developer" />
-              )}
-            </Link>
-          </p>
-        </div>
+        <h1 className="mt-8 text-balance break-words text-[clamp(2.75rem,8vw,6rem)] font-medium leading-[0.98] tracking-[-0.055em]">
+          {app.name}
+        </h1>
+        <p className="mt-4 max-w-2xl text-balance text-lg text-ink-muted">
+          {app.tagline}
+        </p>
+        <p className="mt-2 text-[15px]">
+          <Link
+            href={`/developers/${app.developerFull.slug}`}
+            className="link inline-flex items-center gap-1"
+          >
+            {app.developerFull.name}
+            {app.developerFull.isVerified && (
+              <BadgeCheck className="h-4 w-4" aria-label="Verified developer" />
+            )}
+          </Link>
+        </p>
       </header>
 
-      <div className="mt-7 flex flex-wrap items-center gap-2">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
         <a
           href={storeUrl || app.websiteUrl}
           target="_blank"
@@ -210,7 +214,7 @@ async function AppDetailLoader({
           className={cn(
             "inline-flex h-10 items-center rounded-full px-6 text-[15px] font-medium",
             upcoming
-              ? "bg-subtle hover:bg-skeleton"
+              ? "bg-surface hover:bg-subtle"
               : "bg-accent text-on-accent hover:bg-accent-hover"
           )}
         >
@@ -240,7 +244,7 @@ async function AppDetailLoader({
         {canEdit && (
           <Link
             href={`/apps/${app.slug}/edit`}
-            className="px-3 text-[15px] text-accent-text hover:underline"
+            className="px-3 text-[15px] link"
           >
             Edit
           </Link>
@@ -256,14 +260,14 @@ async function AppDetailLoader({
         />
       </div>
 
-      <div className="mt-12 grid gap-12 lg:grid-cols-3">
+      <div className="mx-auto mt-14 grid max-w-5xl gap-12 lg:grid-cols-3">
         <div className="space-y-12 lg:col-span-2">
           <section>
             <div className="whitespace-pre-line text-[17px] leading-relaxed">
               {app.description}
             </div>
             {app.editorialNote && (
-              <p className="mt-6 rounded-2xl bg-faint px-5 py-4 text-[15px]">
+              <p className="mt-6 rounded-md bg-faint px-5 py-4 text-[15px]">
                 <span className="font-semibold">Our take:</span> {app.editorialNote}
               </p>
             )}
@@ -310,16 +314,16 @@ async function AppDetailLoader({
       </div>
 
       {related.length > 0 && (
-        <section className="mt-16">
-          <h2 className="border-b border-line pb-3 text-2xl font-semibold tracking-[-0.025em]">
-            More in {app.category.name}
-          </h2>
-          <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
-            {related.map((rel) => (
+        <Section
+          title={`More in ${app.category.name}`}
+          href={`/directory?category=${app.category.slug}`}
+        >
+          <div className="tiles">
+            {related.slice(0, 3).map((rel) => (
               <AppCard key={rel.id} app={rel} isAuthenticated={Boolean(user)} />
             ))}
           </div>
-        </section>
+        </Section>
       )}
     </div>
   );
@@ -333,8 +337,8 @@ export default function AppDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6">
-          <div className="h-64 rounded-2xl bg-faint" />
+        <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-14 sm:px-5">
+          <div className="h-64 rounded-md bg-faint" />
         </div>
       }
     >

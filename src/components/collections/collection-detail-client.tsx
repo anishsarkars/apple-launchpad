@@ -115,9 +115,9 @@ export function CollectionDetailClient({
   return (
     <div className="space-y-8">
       <div>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-cool">
+        <div className="flex flex-col items-center gap-6 text-center">
+          <div className="max-w-4xl">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink-cool">
               <span className="inline-flex items-center gap-1 font-medium text-ink-soft">
                 {collection.isPublic ? (
                   <>
@@ -142,11 +142,11 @@ export function CollectionDetailClient({
               <span className="tabular-nums">{apps.length} apps</span>
             </div>
 
-            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">
+            <h1 className="mt-5 text-balance text-[clamp(2.5rem,7vw,5rem)] font-medium leading-none tracking-[-0.05em]">
               {collection.title}
             </h1>
             {collection.description && (
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-cool">
+              <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-cool">
                 {collection.description}
               </p>
             )}
@@ -205,7 +205,7 @@ export function CollectionDetailClient({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 />
               </div>
               <div>
@@ -216,7 +216,7 @@ export function CollectionDetailClient({
                   suppressHydrationWarning
                   value={isPublic ? "public" : "private"}
                   onChange={(e) => setIsPublic(e.target.value === "public")}
-                  className="h-10 w-full rounded-xl border border-line-bold bg-surface px-3.5 text-sm"
+                  className="h-10 w-full rounded-md border border-line-bold bg-surface px-3.5 text-sm"
                 >
                   <option value="public">Public</option>
                   <option value="private">Private</option>
@@ -232,7 +232,7 @@ export function CollectionDetailClient({
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-line-bold bg-surface p-3 text-sm"
+                className="w-full rounded-md border border-line-bold bg-surface p-3 text-sm"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -289,11 +289,11 @@ export function CollectionDetailClient({
       </div>
 
       {apps.length === 0 ? (
-        <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+        <div className="rounded-md bg-faint p-12 text-center text-sm text-ink-cool">
           No apps in this collection yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
+        <div className="tiles">
           {apps.map((app) => (
             <div key={app.id} className="relative">
               <AppCard app={app} isAuthenticated={isAuthenticated} />

@@ -414,7 +414,7 @@ export function AdminDashboardClient({
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl bg-faint p-5"
+                className="rounded-md bg-faint p-5"
               >
                 <p className="text-[13px] text-ink-muted">
                   {stat.label}
@@ -426,7 +426,7 @@ export function AdminDashboardClient({
             ))}
           </div>
 
-          <div className="rounded-2xl border border-line-bold bg-surface p-5 space-y-3">
+          <div className="rounded-md border border-line-bold bg-surface p-5 space-y-3">
             <h2 className="text-sm font-semibold text-ink-soft">
               Recent App Activity
             </h2>
@@ -440,7 +440,7 @@ export function AdminDashboardClient({
                     <img
                       src={app.iconUrl}
                       alt={app.name}
-                      className="h-9 w-9 rounded-xl border border-line-soft"
+                      className="h-9 w-9 rounded-md border border-line-soft"
                     />
                     <div className="min-w-0">
                       <p className="font-semibold text-ink-soft truncate">
@@ -466,14 +466,14 @@ export function AdminDashboardClient({
           {apps.map((app) => (
             <div
               key={app.id}
-              className="rounded-2xl border border-line-bold bg-surface p-5 space-y-3"
+              className="rounded-md border border-line-bold bg-surface p-5 space-y-3"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
                   <img
                     src={app.iconUrl}
                     alt={app.name}
-                    className="h-11 w-11 rounded-xl border border-line-soft"
+                    className="h-11 w-11 rounded-md border border-line-soft"
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -611,7 +611,7 @@ export function AdminDashboardClient({
                     }))
                   }
                   placeholder="Optional reviewer note sent to submitter..."
-                  className="h-9 w-full rounded-xl border border-line-bold bg-faint px-3.5 text-xs"
+                  className="h-9 w-full rounded-md border border-line-bold bg-faint px-3.5 text-xs"
                 />
               )}
             </div>
@@ -620,7 +620,7 @@ export function AdminDashboardClient({
       )}
 
       {tab === "users" && (
-        <div className="overflow-x-auto rounded-2xl border border-line-bold bg-surface">
+        <div className="overflow-x-auto rounded-md border border-line-bold bg-surface">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-line-soft bg-faint text-ink-cool">
               <tr>
@@ -690,14 +690,14 @@ export function AdminDashboardClient({
       {tab === "moderation" && (
         <div className="space-y-3">
           {reports.length === 0 ? (
-            <div className="rounded-2xl bg-faint p-12 text-center text-sm text-ink-cool">
+            <div className="rounded-md bg-faint p-12 text-center text-sm text-ink-cool">
               No content reports have been filed.
             </div>
           ) : (
             reports.map((rep) => (
               <div
                 key={rep.id}
-                className="rounded-2xl border border-line-bold bg-surface p-5 space-y-2.5"
+                className="rounded-md border border-line-bold bg-surface p-5 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs">
@@ -768,7 +768,7 @@ export function AdminDashboardClient({
                   </p>
                 )}
                 {rep.targetCommentBody && (
-                  <p className="rounded-xl border border-line-soft bg-faint p-3 text-xs text-ink-soft">
+                  <p className="rounded-md border border-line-soft bg-faint p-3 text-xs text-ink-soft">
                     &ldquo;{rep.targetCommentBody}&rdquo;
                   </p>
                 )}
@@ -780,7 +780,7 @@ export function AdminDashboardClient({
 
       {tab === "taxonomy" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
+          <div className="rounded-md border border-line-bold bg-surface p-6 space-y-4">
             <h2 className="text-sm font-semibold text-ink-soft">Categories</h2>
             <form onSubmit={handleCreateCategory} className="space-y-2">
               <div className="flex gap-2">
@@ -835,7 +835,7 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
+          <div className="rounded-md border border-line-bold bg-surface p-6 space-y-4">
             <h2 className="text-sm font-semibold text-ink-soft">Tags</h2>
             <form onSubmit={handleCreateTag} className="flex gap-2">
               <input
@@ -880,7 +880,7 @@ export function AdminDashboardClient({
 
       {tab === "homepage" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-4">
+          <div className="rounded-md border border-line-bold bg-surface p-6 space-y-4">
             <h2 className="text-sm font-semibold text-ink-soft">
               Homepage Sections
             </h2>
@@ -898,7 +898,7 @@ export function AdminDashboardClient({
               ).map(([key, label]) => (
                 <label
                   key={key}
-                  className="flex items-center justify-between rounded-xl border border-line-soft px-3.5 py-2.5"
+                  className="flex items-center justify-between rounded-md border border-line-soft px-3.5 py-2.5"
                 >
                   <span className="font-semibold text-ink-soft">{label}</span>
                   <input
@@ -919,7 +919,7 @@ export function AdminDashboardClient({
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-2xl border border-line-bold bg-surface p-6 space-y-3">
+            <div className="rounded-md border border-line-bold bg-surface p-6 space-y-3">
               <h2 className="text-sm font-semibold text-ink-soft">
                 Curated Collections
               </h2>
@@ -950,7 +950,7 @@ export function AdminDashboardClient({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-red-200 dark:border-red-900 bg-surface p-6 space-y-2">
+            <div className="rounded-md border border-red-200 dark:border-red-900 bg-surface p-6 space-y-2">
               <h2 className="text-sm font-semibold text-ink-soft">
                 Production Cleanup
               </h2>

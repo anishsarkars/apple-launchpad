@@ -5,29 +5,29 @@
 /* Surfaces, ink (text), the accent for actions and links, and lines. */
 :root {
   color-scheme: light;
-  --shell: #ffffff;
+  --shell: #f5f5f5;
   --surface: #ffffff;
-  --faint: #f5f5f7;
-  --subtle: #ededf0;
-  --hover: #f5f5f7;
-  --skeleton: #ececf0;
-  --ink: #1d1d1f;
-  --skeleton-soft: #f5f5f7;
-  --ink-soft: #1d1d1f;
-  --ink-dim: #424245;
-  --ink-muted: #6e6e73;
-  --ink-cool: #6e6e73;
-  --ink-faint: #737378;
-  --ink-ghost: #86868b;
-  --accent: #0071e3;
-  --accent-hover: #0062c4;
-  --accent-text: #0066cc;
+  --faint: #ffffff;
+  --subtle: #ededed;
+  --hover: #f3f3f3;
+  --skeleton: #e4e4e4;
+  --ink: #111111;
+  --skeleton-soft: #f3f3f3;
+  --ink-soft: #111111;
+  --ink-dim: #3a3a3a;
+  --ink-muted: #6b6b6b;
+  --ink-cool: #6b6b6b;
+  --ink-faint: #717171;
+  --ink-ghost: #8a8a8a;
+  --accent: #111111;
+  --accent-hover: #333333;
+  --accent-text: #111111;
   --on-accent: #ffffff;
-  --line: #e8e8ed;
-  --line-soft: #e8e8ed;
-  --line-strong: #dcdce1;
-  --line-bold: #d2d2d7;
-  --line-hover: #b8b8bf;
+  --line: #e4e4e4;
+  --line-soft: #e9e9e9;
+  --line-strong: #dadada;
+  --line-bold: #d4d4d4;
+  --line-hover: #b3b3b3;
   /* Places one to three of a launch week; the same in both themes. */
   --gold: #f5c542;
   --silver: #c9ccd3;
@@ -37,29 +37,29 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --shell: #000000;
-  --surface: #1c1c1e;
-  --faint: #161618;
-  --subtle: #2c2c2e;
-  --hover: #2c2c2e;
-  --skeleton: #2c2c2e;
-  --ink: #f5f5f7;
-  --skeleton-soft: #1c1c1e;
-  --ink-soft: #f5f5f7;
-  --ink-dim: #d1d1d6;
-  --ink-muted: #a1a1a6;
-  --ink-cool: #a1a1a6;
-  --ink-faint: #98989d;
-  --ink-ghost: #86868b;
-  --accent: #0071e3;
-  --accent-hover: #2b8cf0;
-  --accent-text: #2997ff;
-  --on-accent: #ffffff;
-  --line: #2c2c2e;
-  --line-soft: #2c2c2e;
-  --line-strong: #38383a;
-  --line-bold: #48484a;
-  --line-hover: #636366;
+  --shell: #0a0a0a;
+  --surface: #171717;
+  --faint: #171717;
+  --subtle: #262626;
+  --hover: #262626;
+  --skeleton: #303030;
+  --ink: #f5f5f5;
+  --skeleton-soft: #1d1d1d;
+  --ink-soft: #f5f5f5;
+  --ink-dim: #d4d4d4;
+  --ink-muted: #a3a3a3;
+  --ink-cool: #a3a3a3;
+  --ink-faint: #999999;
+  --ink-ghost: #858585;
+  --accent: #f5f5f5;
+  --accent-hover: #d4d4d4;
+  --accent-text: #f5f5f5;
+  --on-accent: #111111;
+  --line: #262626;
+  --line-soft: #262626;
+  --line-strong: #333333;
+  --line-bold: #404040;
+  --line-hover: #5c5c5c;
 }
 
 @theme inline {
@@ -119,6 +119,34 @@ html body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Square product tiles, the main layout of the site. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (min-width: 64rem) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.label {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 0.25em;
+}
+.link:hover {
+  text-decoration-color: currentColor;
 }
 
 *:focus-visible {

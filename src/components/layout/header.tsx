@@ -103,18 +103,18 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line bg-shell/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-5 sm:px-6">
+      <header className="sticky top-0 z-40 bg-shell/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-8 px-4 sm:px-6">
           <Link
             href="/"
             onClick={close}
-            className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]"
+            className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em]"
           >
             <LogoMark />
             Launchpad
           </Link>
 
-          <nav aria-label="Main" className="hidden gap-1 md:flex">
+          <nav aria-label="Main" className="hidden gap-6 md:flex">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -122,10 +122,10 @@ export function Header({
                 onClick={close}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-3 py-1.5 text-sm hover:text-ink",
+                  "label py-2 hover:text-ink",
                   isActive(item.href)
-                    ? "bg-subtle font-medium text-ink"
-                    : "text-ink-muted"
+                    ? "text-ink underline decoration-1 underline-offset-[6px]"
+                    : "text-ink-dim"
                 )}
               >
                 {item.label}
@@ -161,7 +161,7 @@ export function Header({
                   )}
                 </button>
                 {panel === "notifications" && (
-                  <div className="absolute -right-12 top-11 max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl sm:right-0">
+                  <div className="absolute -right-12 top-11 max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-surface p-1.5 shadow-xl sm:right-0">
                     {notifications.length === 0 ? (
                       <p className="py-8 text-center text-sm text-ink-muted">
                         No notifications yet.
@@ -172,7 +172,7 @@ export function Header({
                           key={n.id}
                           href={n.linkUrl || "/"}
                           onClick={close}
-                          className="block rounded-xl px-3 py-2.5 hover:bg-hover"
+                          className="block rounded-md px-3 py-2.5 hover:bg-hover"
                         >
                           <p className="text-sm font-medium">{n.title}</p>
                           <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-muted">
@@ -202,7 +202,7 @@ export function Header({
                   {user.fullName.slice(0, 1)}
                 </button>
                 {panel === "account" && (
-                  <div className="absolute right-0 top-10 w-48 rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
+                  <div className="absolute right-0 top-10 w-48 rounded-md border border-line bg-surface p-1.5 shadow-xl">
                     <p className="truncate px-3 pb-1.5 pt-2 text-xs text-ink-faint">
                       @{user.username}
                     </p>
@@ -213,7 +213,7 @@ export function Header({
             ) : (
               <Link
                 href="/auth/login"
-                className="hidden px-3 py-1.5 text-sm text-ink-dim hover:text-ink md:block"
+                className="label hidden px-3 py-2 text-ink-dim hover:text-ink md:block"
               >
                 Sign in
               </Link>
@@ -222,7 +222,7 @@ export function Header({
             <Link
               href="/submit"
               onClick={close}
-              className="ml-1 hidden whitespace-nowrap rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover sm:block"
+              className="ml-1 hidden label whitespace-nowrap rounded-full bg-accent px-4 py-2 text-on-accent hover:bg-accent-hover sm:block"
             >
               Launch your app
             </Link>
@@ -244,7 +244,7 @@ export function Header({
         </div>
 
         {panel === "nav" && (
-          <nav aria-label="Menu" className="border-t border-line p-3 md:hidden">
+          <nav aria-label="Menu" className="border-y border-line bg-shell p-3 md:hidden">
             {NAV.map((item) => (
               <Link
                 key={item.href}
